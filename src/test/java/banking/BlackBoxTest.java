@@ -204,7 +204,7 @@ class BlackBoxTest {
         }
 
         @Test
-        @DisplayName("BB36 [DEF-03]: ClientController.handleTransfer limit failure message format gap")
+        @DisplayName("BB36 [DEF-03 Fixed]: ClientController.handleTransfer formats limit failure message ($1,000.00)")
         void bb36_controllerTransferLimitExceeded_documentsDefect03() {
             AccountService service = new AccountService();
             service.addAccount(new Account("ACC-1001", 2000.00, "Verified"));
@@ -212,9 +212,8 @@ class BlackBoxTest {
             ClientController controller = new ClientController(service);
 
             String actual = controller.handleTransfer("ACC-1001", "ACC-1002", 1000.01);
-            // Specification expects ($1,000.00); starter baseline emits ($1000.0) (logged as DEF-03).
-            assertEquals("Transfer failed: Check status, balance, or transfer limit ($1000.0)", actual);
-            assertNotEquals("Transfer failed: Check status, balance, or transfer limit ($1,000.00)", actual);
+            // DEF-03 resolved in Part 2: matches exact contract string ($1,000.00).
+            assertEquals("Transfer failed: Check status, balance, or transfer limit ($1,000.00)", actual);
         }
 
         @Test

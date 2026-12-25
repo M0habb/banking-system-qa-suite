@@ -1,6 +1,7 @@
 package banking;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -12,6 +13,10 @@ public class AccountService {
 
     public void addAccount(Account account) {
         accounts.add(account);
+    }
+
+    public List<Account> getAllAccounts() {
+        return Collections.unmodifiableList(accounts);
     }
 
     public Account findAccount(String accountNumber) {

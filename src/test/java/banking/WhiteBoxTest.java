@@ -366,7 +366,7 @@ class WhiteBoxTest {
             assertEquals("Transfer successful",
                     controller.handleTransfer("ACC-1001", "ACC-1002", 100.0));
             // success == false
-            assertEquals("Transfer failed: Check status, balance, or transfer limit ($1000.0)",
+            assertEquals("Transfer failed: Check status, balance, or transfer limit ($1,000.00)",
                     controller.handleTransfer("ACC-1001", "ACC-1002", 2000.0));
         }
     }
