@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TransactionProcessor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Banking System QA Suite</a> &gt; <a href="index.source.html" class="el_package">banking</a> &gt; <span class="el_source">TransactionProcessor.java</span></div><h1>TransactionProcessor.java</h1><pre class="source lang-java linenums">package banking;
+
+/**
+ * Component for transaction verification and metrics logging (White-box testing target).
+ * Split from BankingSystemCodePackage.java (Phase 0 Starter Baseline).
+ */
+<span class="fc" id="L7">public class TransactionProcessor {</span>
+    public static boolean validateTransactionMetrics(double amount, double balance, String status, int creditScore) {
+        // Complex decision path for white-box testing and control flow graphs
+<span class="fc bfc" id="L10" title="All 2 branches covered.">        if (status.equals(&quot;Closed&quot;)) {</span>
+<span class="fc" id="L11">            return false;</span>
+        }
+<span class="fc bfc" id="L13" title="All 2 branches covered.">        if (amount &lt;= 0) {</span>
+<span class="fc" id="L14">            return false;</span>
+        }
+<span class="fc bfc" id="L16" title="All 4 branches covered.">        if (status.equals(&quot;Suspended&quot;) &amp;&amp; amount &gt; 100.0) {</span>
+<span class="fc" id="L17">            return false;</span>
+        }
+<span class="fc bfc" id="L19" title="All 4 branches covered.">        if (creditScore &lt; 600 &amp;&amp; amount &gt; 500.0) {</span>
+<span class="fc" id="L20">            return false;</span>
+        }
+<span class="fc" id="L22">        return true;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
