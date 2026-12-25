@@ -16,7 +16,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
         <junit.version>5.11.4</junit.version>
-        <mockito.version>5.15.2</mockito.version>
+        <mockito.version>5.20.0</mockito.version>
         <selenium.version>4.28.1</selenium.version>
         <surefire.version>3.5.2</surefire.version>
         <compiler.plugin.version>3.14.0</compiler.plugin.version>
@@ -72,6 +72,7 @@
                 <version>${surefire.version}</version>
                 <configuration>
                     <useModulePath>false</useModulePath>
+                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading</argLine>
                 </configuration>
             </plugin>
 
