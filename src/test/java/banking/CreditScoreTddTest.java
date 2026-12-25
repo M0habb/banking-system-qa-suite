@@ -91,4 +91,38 @@ class CreditScoreTddTest {
             assertEquals(EXPECTED_RANGE_ERROR, high.getMessage());
         }
     }
+
+    @Nested
+    @DisplayName("Cycle 3: Full Transaction Metric Validation (DEF-05 Resolution)")
+    class TransactionValidationTests {
+
+        @ParameterizedTest(name = "{0}: amt={1}, bal={2}, status={3}, score={4} -> {5}")
+        @CsvSource(nullValues = "NULL", value = {
+            "TDD-12, 100.00,  500.00, Verified,   720, true",
+            "TDD-13, 600.00,  500.00, Verified,   720, false",
+            "TDD-14, 0.00,    500.00, Verified,   720, false",
+            "TDD-15, -50.00,  500.00, Verified,   720, false",
+            "TDD-16, 100.00,  500.00, Unverified, 720, false",
+            "TDD-17, 100.00,  500.00, Suspended,  720, false",
+            "TDD-18, 100.00,  500.00, Closed,     720, false",
+            "TDD-19, 100.00,  500.00, NULL,       720, false",
+            "TDD-20, 600.00, 1000.00, Verified,   550, false",
+            "TDD-21, 500.00, 1000.00, Verified,   550, true",
+            "TDD-22, 600.00, 1000.00, Verified,   600, true"
+        })
+        void validatesBalanceStatusAndCreditScore(String tcId, double amount, double balance,
+                                                  String status, int score, boolean expected) {
+            assertEquals(expected, service.validateTransaction(amount, balance, status, score), tcId + " mismatch");
+        }
+
+        @Test
+        @DisplayName("TDD-23: validateTransaction throws on out-of-range credit score")
+        void validateTransactionThrowsOnInvalidScore() {
+            IllegalArgumentException ex = assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service.validateTransaction(100.00, 500.00, "Verified", 250)
+            );
+            assertEquals(EXPECTED_RANGE_ERROR, ex.getMessage());
+        }
+    }
 }

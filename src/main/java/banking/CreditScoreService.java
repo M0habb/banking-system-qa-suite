@@ -36,4 +36,12 @@ public class CreditScoreService {
     public boolean isApproved(double amount, int creditScore) {
         return evaluate(amount, creditScore).approved();
     }
+
+    /**
+     * Full transaction metric validation resolving DEF-05.
+     */
+    public boolean validateTransaction(double amount, double balance, String status, int creditScore) {
+        // Red phase stub: intentionally incomplete
+        return true;
+    }
 }
