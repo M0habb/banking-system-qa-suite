@@ -32,6 +32,7 @@ public class BankingServer {
     private final AccountService accountService;
     private final CreditScoreService creditScoreService;
     private final ClientController clientController;
+    private final AccountLifecycleManager lifecycleManager;
     private final Clock clock;
 
     private final Map<String, AccountProfile> profiles = new LinkedHashMap<>();
@@ -65,6 +66,7 @@ public class BankingServer {
         this.accountService = new AccountService();
         this.creditScoreService = new CreditScoreService();
         this.clientController = new ClientController(accountService, creditScoreService, clock);
+        this.lifecycleManager = new AccountLifecycleManager();
         seedDemoAccounts();
     }
 
@@ -222,9 +224,15 @@ public class BankingServer {
             return;
         }
 
+        Account account = accountService.findAccount(accNo);
+        if (account != null && AccountLifecycleManager.STATE_UNVERIFIED.equals(account.getStatus())) {
+            sendTransactionResponse(exchange, false,
+                    "Deposit failed: Account is Unverified", account.getBalance());
+            return;
+        }
+
         String message = clientController.handleDeposit(accNo, amount);
         boolean success = "Deposit successful".equals(message);
-        Account account = accountService.findAccount(accNo);
         double balance = account != null ? account.getBalance() : 0.0;
 
         if (success && account != null) {
@@ -253,6 +261,11 @@ public class BankingServer {
         }
 
         Account account = accountService.findAccount(accNo);
+        if (account != null && AccountLifecycleManager.STATE_UNVERIFIED.equals(account.getStatus())) {
+            sendTransactionResponse(exchange, false,
+                    "Withdrawal failed: Account is Unverified", account.getBalance());
+            return;
+        }
         double currentBalance = account != null ? account.getBalance() : 0.0;
         Integer overrideScore = parseInt(body.get("creditScore"));
         int creditScore = overrideScore != null ? overrideScore : getCreditScore(accNo);
@@ -290,6 +303,11 @@ public class BankingServer {
         }
 
         Account source = accountService.findAccount(sourceAccNo);
+        if (source != null && AccountLifecycleManager.STATE_UNVERIFIED.equals(source.getStatus())) {
+            sendTransactionResponse(exchange, false,
+                    "Transfer failed: Account is Unverified", source.getBalance());
+            return;
+        }
         double currentBalance = source != null ? source.getBalance() : 0.0;
         Integer overrideScore = parseInt(body.get("creditScore"));
         int creditScore = overrideScore != null ? overrideScore : getCreditScore(sourceAccNo);
@@ -356,37 +374,12 @@ public class BankingServer {
     }
 
     private String applyStateTransition(Account account, String trigger) {
-        String current = account.getStatus();
-        if ("Closed".equals(current)) {
-            return current; // Terminal state rejects all transitions
-        }
-
-        switch (trigger) {
-            case "Verify", "AdminVerify" -> {
-                if ("Unverified".equals(current)) {
-                    account.setStatus("Verified");
-                }
-            }
-            case "Violation" -> {
-                if ("Verified".equals(current)) {
-                    account.setStatus("Suspended");
-                }
-            }
-            case "Appeal" -> {
-                if ("Suspended".equals(current)) {
-                    account.setStatus("Verified");
-                }
-            }
-            case "AdminReject" -> {
-                if ("Unverified".equals(current)) {
-                    account.setStatus("Closed");
-                }
-            }
-            case "AdminClose", "AdminAction" -> account.setStatus("Closed");
-            default -> {
-                // Unknown trigger leaves status unchanged
-            }
-        }
+        String normalized = switch (trigger) {
+            case "Verify" -> AccountLifecycleManager.TRIGGER_ADMIN_VERIFY;
+            case "AdminAction" -> AccountLifecycleManager.TRIGGER_ADMIN_CLOSE;
+            default -> trigger;
+        };
+        lifecycleManager.transition(account, normalized);
         return account.getStatus();
     }
 

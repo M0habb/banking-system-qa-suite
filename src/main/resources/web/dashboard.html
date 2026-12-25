@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banking System — Client Dashboard</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">Secure<span>Bank</span> Client Dashboard</div>
+    <nav>
+        <a href="/admin.html">Admin Console</a>
+        <a href="/login.html" id="logoutLink">Logout</a>
+    </nav>
+</header>
+
+<main class="container">
+    <div id="notificationBox" class="toast" role="status" aria-live="polite"></div>
+
+    <section class="card" aria-label="Account Summary">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <h1>Account Summary</h1>
+                <p class="subtitle">Real-time account balance, status, and transaction controls.</p>
+            </div>
+            <span id="statusBadge" class="status-badge status-unverified">Loading...</span>
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="label">Client Name</div>
+                <div class="value" id="clientName">—</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">Account Number</div>
+                <div class="value" id="accountNumber">—</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">Available Balance</div>
+                <div class="value" id="accountBalance">$0.00</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">Credit Score</div>
+                <div class="value" id="creditScore">—</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card" aria-label="Transaction Panel">
+        <h2>Transactions</h2>
+        <p class="subtitle">Deposit, withdraw, or transfer funds. High-value requests (&gt; $500.00) require a credit score &ge; 600.</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+            <div class="form-group">
+                <label for="amountInput">Amount ($)</label>
+                <input type="text" id="amountInput" placeholder="e.g. 150.00">
+            </div>
+            <div class="form-group">
+                <label for="targetAccountInput">Target Account (for Transfer)</label>
+                <input type="text" id="targetAccountInput" placeholder="e.g. ACC-1002">
+            </div>
+        </div>
+
+        <div id="inlineError" class="error-box" role="alert"></div>
+
+        <div class="btn-row">
+            <button type="button" id="depositBtn" class="btn btn-success">Deposit</button>
+            <button type="button" id="withdrawBtn" class="btn btn-warning">Withdraw</button>
+            <button type="button" id="transferBtn" class="btn btn-primary">Transfer</button>
+            <button type="button" id="viewStatementBtn" class="btn btn-secondary">View Statement</button>
+        </div>
+    </section>
+
+    <section id="statementSection" class="card hidden" aria-label="Account Statement">
+        <h2>Account Statement</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Balance After</th>
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody id="statementBody">
+            <tr><td colspan="5">No transactions recorded yet.</td></tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script src="/js/dashboard.js"></script>
+</body>
+</html>
