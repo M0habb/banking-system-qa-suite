@@ -1,0 +1,14 @@
+# Starter Code Defect Log
+
+This defect log records real specification vs. implementation discrepancies uncovered during **Part 1 (Black-Box & White-Box Analysis)** of the unmodified starter baseline (`v0.1-starter`, split from `BankingSystemCodePackage.java`).
+
+> **Note for Parts 2 & 3:** The starter classes remain untouched on `part1/core-testing` so that White-Box CFG metrics and Mutation Testing (`M1`–`M6`) reflect the exact professor-provided baseline. Parts 2 and 3 resolve these defects in their respective modules while preserving `AccountMutantBase` for mutation testing.
+
+| Defect ID | Severity | Location | Specification Requirement | Observed Starter Behavior | Caught By | Target Fix Phase |
+| :--- | :---: | :--- | :--- | :--- | :--- | :--- |
+| **DEF-01** | High | `Account.java` (`deposit`, `withdraw`, `transfer`) | `Unverified` accounts must not permit deposits, withdrawals, or transfers. | Only checks `status.equals("Closed")` (and `"Suspended"` for withdraw/transfer); `Unverified` transactions succeed (`true`). | `BB07`, `BB20` | Part 3 (State hardening) |
+| **DEF-02** | Medium | `Account.java` (`deposit`) | `Suspended` is a view-only mode due to policy violation. | `deposit()` only rejects `"Closed"` accounts, allowing deposits on `"Suspended"` accounts (`true`). | `BB08` | Part 3 (State hardening) |
+| **DEF-03** | Low | `ClientController.java` (`handleTransfer`) | Error message must read `'Transfer failed: Check status, balance, or transfer limit ($1,000.00)'`. | String concatenation prints `"($1000.0)"` (missing comma and trailing zero). | `BB36` | Part 2 (Controller / Integration) |
+| **DEF-04** | High | `ClientController.java` (`handleTransfer`) | Strict maximum transfer limit of `\$1,000.00` **per transaction and per day**. | Only checks single-transaction `amount > 1000.0`; multiple `$600.00` transfers on the same day succeed. | `BB27` / Spec review | Part 2 (Integration & Server) |
+| **DEF-05** | Medium | `TransactionProcessor.java` (`validateTransactionMetrics`) | Method accepts `balance` and evaluates `creditScore` (`300..850`). | `balance` parameter is completely unused (allows `amount > balance`), `Unverified` is not rejected, and out-of-range credit scores (`< 300` or `> 850`) do not throw `IllegalArgumentException`. | `WB-TP` analysis | Part 2 (`CreditScoreService` TDD) |
+| **DEF-06** | High | `Account.java` (`updateStatus`) | State matrix specifies triggers `AdminVerify`, `AdminReject`, `Violation`, `Appeal`, `AdminClose`, and terminal `Closed` state rejecting all transitions. | Uses `"Verify"` and `"AdminAction"` instead of spec trigger names; omits `"AdminReject"`; returns `void`; `"AdminAction"` blindly reassigns `"Closed"` even from `"Closed"`. | State / White-Box audit | Part 3 (`AccountLifecycleManager` / `updateStatus`) |

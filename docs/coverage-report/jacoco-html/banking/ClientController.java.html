@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClientController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Banking System QA Suite</a> &gt; <a href="index.source.html" class="el_package">banking</a> &gt; <span class="el_source">ClientController.java</span></div><h1>ClientController.java</h1><pre class="source lang-java linenums">package banking;
+
+/**
+ * Controller class coordinating user actions (GUI requests) with services.
+ * Split from BankingSystemCodePackage.java (Phase 0 Starter Baseline).
+ */
+public class ClientController {
+    private AccountService accountService;
+<span class="fc" id="L9">    private double dailyTransferLimit = 1000.0; // Defined limit rule</span>
+
+<span class="fc" id="L11">    public ClientController(AccountService accountService) {</span>
+<span class="fc" id="L12">        this.accountService = accountService;</span>
+<span class="fc" id="L13">    }</span>
+
+    public String handleDeposit(String accountNumber, double amount) {
+<span class="fc" id="L16">        boolean success = accountService.processDeposit(accountNumber, amount);</span>
+<span class="fc bfc" id="L17" title="All 2 branches covered.">        if (success) {</span>
+<span class="fc" id="L18">            return &quot;Deposit successful&quot;;</span>
+        } else {
+<span class="fc" id="L20">            return &quot;Deposit failed: Invalid amount or account closed&quot;;</span>
+        }
+    }
+
+    public String handleWithdrawal(String accountNumber, double amount) {
+<span class="fc" id="L25">        boolean success = accountService.processWithdrawal(accountNumber, amount);</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (success) {</span>
+<span class="fc" id="L27">            return &quot;Withdrawal successful&quot;;</span>
+        } else {
+<span class="fc" id="L29">            return &quot;Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount&quot;;</span>
+        }
+    }
+
+    public String handleTransfer(String sourceAccNo, String targetAccNo, double amount) {
+<span class="fc" id="L34">        Account source = accountService.findAccount(sourceAccNo);</span>
+<span class="fc" id="L35">        Account target = accountService.findAccount(targetAccNo);</span>
+
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (source == null || target == null) {</span>
+<span class="fc" id="L38">            return &quot;Transfer failed: Account not found&quot;;</span>
+        }
+
+<span class="fc" id="L41">        boolean success = source.transfer(target, amount, dailyTransferLimit);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (success) {</span>
+<span class="fc" id="L43">            return &quot;Transfer successful&quot;;</span>
+        } else {
+<span class="fc" id="L45">            return &quot;Transfer failed: Check status, balance, or transfer limit ($&quot; + dailyTransferLimit + &quot;)&quot;;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

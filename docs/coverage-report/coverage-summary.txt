@@ -1,0 +1,27 @@
+================================================================================
+BANKING SYSTEM QA SUITE — JACOCO CODE COVERAGE SUMMARY (PART 1)
+================================================================================
+Generated With : JaCoCo 0.8.16 (mvn clean test jacoco:report)
+Baseline Scope : src/main/java/banking/* (4 production classes)
+Test Suite Run : 100 tests run, 0 failures, 0 errors, 0 skipped
+  - BlackBoxTest          : 52 tests (EP & BVA)
+  - WhiteBoxTest          : 36 tests (Basis Paths, Branches & Loops)
+  - MutationOriginalTest  : 10 tests (Task 1 Original Suite)
+  - MutationRunnerTest    :  2 tests (Tasks 2-4 Kill Matrix, 100.0% Score)
+
+--------------------------------------------------------------------------------
+Class                  | Instructions | Branches  | Lines     | Cxty      | Methods
+--------------------------------------------------------------------------------
+Account                | 163/163 100% | 37/37 100%| 36/36 100%| 29/29 100%|  9/9  100%
+AccountService         |  59/59  100% |  8/8  100%| 15/15 100%|  9/9  100%|  5/5  100%
+ClientController       |  64/64  100% | 10/10 100%| 20/20 100%|  9/9  100%|  4/4  100%
+TransactionProcessor   |  36/36  100% | 12/12 100%| 10/10 100%|  8/8  100%|  2/2  100%
+--------------------------------------------------------------------------------
+TOTAL (package banking)| 322/322 100% | 67/67 100%| 81/81 100%| 55/55 100%| 20/20 100%
+================================================================================
+Artifacts included in docs/coverage-report/:
+  - jacoco-html/index.html        (Full interactive JaCoCo HTML report)
+  - jacoco-coverage-report.pdf    (Printable PDF export of package banking)
+  - jacoco.csv                    (Machine-readable CSV metrics)
+  - jacoco.xml                    (Machine-readable XML report)
+  - coverage-summary.txt          (This plain-text summary)
