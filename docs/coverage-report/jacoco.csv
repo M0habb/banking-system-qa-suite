@@ -1,5 +1,13 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+Banking System QA Suite,banking,BankingServer.StatementEntry,0,18,0,0,0,1,0,1,0,1
+Banking System QA Suite,banking,BankingServer.AuditEntry,0,18,0,0,0,1,0,1,0,1
+Banking System QA Suite,banking,CreditScoreService,0,75,0,16,0,16,0,14,0,6
+Banking System QA Suite,banking,BankingServer,200,1303,67,120,58,265,66,62,3,31
+Banking System QA Suite,banking,AccountLifecycleManager,3,270,9,58,2,62,9,41,0,14
+Banking System QA Suite,banking,JsonUtils,30,124,9,13,7,30,9,8,0,4
 Banking System QA Suite,banking,Account,0,163,0,37,0,36,0,29,0,9
-Banking System QA Suite,banking,AccountService,0,59,0,8,0,15,0,9,0,5
+Banking System QA Suite,banking,AccountService,0,63,0,8,0,16,0,10,0,6
 Banking System QA Suite,banking,TransactionProcessor,0,36,0,12,0,10,0,8,0,2
-Banking System QA Suite,banking,ClientController,0,64,0,10,0,20,0,9,0,4
+Banking System QA Suite,banking,BankingServer.AccountProfile,0,14,0,0,0,5,0,1,0,1
+Banking System QA Suite,banking,ClientController,6,173,0,14,2,41,1,17,1,10
+Banking System QA Suite,banking,CreditScoreService.CreditCheckResult,0,9,0,0,0,1,0,1,0,1

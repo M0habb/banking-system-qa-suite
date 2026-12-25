@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreditScoreService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Banking System QA Suite</a> &gt; <a href="index.source.html" class="el_package">banking</a> &gt; <span class="el_source">CreditScoreService.java</span></div><h1>CreditScoreService.java</h1><pre class="source lang-java linenums">package banking;
+
+/**
+ * Strict TDD implementation of Credit Score Validation &amp; High-Value Transaction Screening.
+ *
+ * &lt;p&gt;Resolves DEF-05 from {@code docs/defect-log.md} and enforces the exact validation
+ * messages specified in {@code docs/api-contract.md}.
+ */
+<span class="fc" id="L9">public class CreditScoreService {</span>
+
+    public static final int MIN_CREDIT_SCORE = 300;
+    public static final int MAX_CREDIT_SCORE = 850;
+    public static final int HIGH_VALUE_MIN_SCORE = 600;
+    public static final double HIGH_VALUE_THRESHOLD = 500.0;
+
+    public static final String INVALID_SCORE_MESSAGE =
+            &quot;Invalid credit score. Score must be between 300 and 850.&quot;;
+    public static final String DENIED_MESSAGE =
+            &quot;Transaction denied: Credit score below 600 threshold for high-value requests.&quot;;
+    public static final String APPROVED_MESSAGE = &quot;Credit score check passed.&quot;;
+
+    /**
+     * Immutable result of evaluating a credit-score eligibility check.
+     */
+<span class="fc" id="L25">    public record CreditCheckResult(boolean approved, String message) {</span>
+    }
+
+    /**
+     * Ensures {@code creditScore} lies within the valid FICO range [300, 850].
+     *
+     * @throws IllegalArgumentException if score is outside [300, 850]
+     */
+    public void validateScore(int creditScore) {
+<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (creditScore &lt; MIN_CREDIT_SCORE || creditScore &gt; MAX_CREDIT_SCORE) {</span>
+<span class="fc" id="L35">            throw new IllegalArgumentException(INVALID_SCORE_MESSAGE);</span>
+        }
+<span class="fc" id="L37">    }</span>
+
+    /**
+     * Evaluates whether a transaction of {@code amount} is permitted for {@code creditScore}.
+     * High-value requests (&amp;gt; $500.00) require a credit score of at least 600.
+     */
+    public CreditCheckResult evaluate(double amount, int creditScore) {
+<span class="fc" id="L44">        validateScore(creditScore);</span>
+<span class="fc bfc" id="L45" title="All 4 branches covered.">        if (isHighValue(amount) &amp;&amp; creditScore &lt; HIGH_VALUE_MIN_SCORE) {</span>
+<span class="fc" id="L46">            return new CreditCheckResult(false, DENIED_MESSAGE);</span>
+        }
+<span class="fc" id="L48">        return new CreditCheckResult(true, APPROVED_MESSAGE);</span>
+    }
+
+    public boolean isApproved(double amount, int creditScore) {
+<span class="fc" id="L52">        return evaluate(amount, creditScore).approved();</span>
+    }
+
+    /**
+     * Full transaction metric validation resolving DEF-05:
+     * validates credit score range, requires Verified status, positive amount within balance,
+     * and enforces the high-value credit score threshold.
+     */
+    public boolean validateTransaction(double amount, double balance, String status, int creditScore) {
+<span class="fc" id="L61">        validateScore(creditScore);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (!&quot;Verified&quot;.equals(status)) {</span>
+<span class="fc" id="L63">            return false;</span>
+        }
+<span class="fc bfc" id="L65" title="All 4 branches covered.">        if (amount &lt;= 0 || amount &gt; balance) {</span>
+<span class="fc" id="L66">            return false;</span>
+        }
+<span class="fc" id="L68">        return isApproved(amount, creditScore);</span>
+    }
+
+    private boolean isHighValue(double amount) {
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        return amount &gt; HIGH_VALUE_THRESHOLD;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

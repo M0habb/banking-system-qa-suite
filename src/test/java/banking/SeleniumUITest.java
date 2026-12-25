@@ -50,7 +50,7 @@ class SeleniumUITest {
         Files.createDirectories(SCREENSHOT_DIR);
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--headless=new");
-        options.addArguments("--window-size=1280,900");
+        options.addArguments("--window-size=1280,1150");
         options.addArguments("--disable-gpu");
         options.addArguments("--no-sandbox");
         options.addArguments("--disable-dev-shm-usage");

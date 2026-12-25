@@ -1,0 +1,561 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BankingServer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Banking System QA Suite</a> &gt; <a href="index.source.html" class="el_package">banking</a> &gt; <span class="el_source">BankingServer.java</span></div><h1>BankingServer.java</h1><pre class="source lang-java linenums">package banking;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Embedded HTTP/JSON REST server implementing {@code docs/api-contract.md}.
+ *
+ * &lt;p&gt;Serves both the {@code /api/*} JSON endpoints and static web assets from
+ * {@code src/main/resources/web/} (classpath {@code /web/}) for Part 3 GUI &amp;amp; Selenium tests.
+ */
+public class BankingServer {
+
+    public static final int DEFAULT_PORT = 8080;
+
+    private final AccountService accountService;
+    private final CreditScoreService creditScoreService;
+    private final ClientController clientController;
+    private final AccountLifecycleManager lifecycleManager;
+    private final Clock clock;
+
+<span class="fc" id="L38">    private final Map&lt;String, AccountProfile&gt; profiles = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L39">    private final List&lt;AuditEntry&gt; auditLog = new ArrayList&lt;&gt;();</span>
+
+    private HttpServer server;
+
+<span class="fc" id="L43">    public record StatementEntry(String timestamp, String type, double amount, double balanceAfter, String details) {</span>
+    }
+
+<span class="fc" id="L46">    public record AuditEntry(String timestamp, String accountNumber, String trigger, String oldStatus, String newStatus) {</span>
+    }
+
+    private static final class AccountProfile {
+        final String clientName;
+        final int creditScore;
+<span class="fc" id="L52">        final List&lt;StatementEntry&gt; statement = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L54">        AccountProfile(String clientName, int creditScore) {</span>
+<span class="fc" id="L55">            this.clientName = clientName;</span>
+<span class="fc" id="L56">            this.creditScore = creditScore;</span>
+<span class="fc" id="L57">        }</span>
+    }
+
+    public BankingServer() {
+<span class="fc" id="L61">        this(Clock.systemUTC());</span>
+<span class="fc" id="L62">    }</span>
+
+<span class="fc" id="L64">    public BankingServer(Clock clock) {</span>
+<span class="fc" id="L65">        this.clock = clock;</span>
+<span class="fc" id="L66">        this.accountService = new AccountService();</span>
+<span class="fc" id="L67">        this.creditScoreService = new CreditScoreService();</span>
+<span class="fc" id="L68">        this.clientController = new ClientController(accountService, creditScoreService, clock);</span>
+<span class="fc" id="L69">        this.lifecycleManager = new AccountLifecycleManager();</span>
+<span class="fc" id="L70">        seedDemoAccounts();</span>
+<span class="fc" id="L71">    }</span>
+
+    private void seedDemoAccounts() {
+<span class="fc" id="L74">        registerAccount(new Account(&quot;ACC-1001&quot;, 1500.00, &quot;Verified&quot;), &quot;Alice Morgan&quot;, 720);</span>
+<span class="fc" id="L75">        registerAccount(new Account(&quot;ACC-1002&quot;, 0.00, &quot;Unverified&quot;), &quot;Bob Chen&quot;, 650);</span>
+<span class="fc" id="L76">        registerAccount(new Account(&quot;ACC-1003&quot;, 800.00, &quot;Suspended&quot;), &quot;Carol Rivera&quot;, 680);</span>
+<span class="fc" id="L77">        registerAccount(new Account(&quot;ACC-1004&quot;, 250.00, &quot;Closed&quot;), &quot;David Patel&quot;, 550);</span>
+<span class="fc" id="L78">    }</span>
+
+    public void registerAccount(Account account, String clientName, int creditScore) {
+<span class="fc" id="L81">        accountService.addAccount(account);</span>
+<span class="fc" id="L82">        profiles.put(account.getAccountNumber(), new AccountProfile(clientName, creditScore));</span>
+<span class="fc" id="L83">    }</span>
+
+    public void start(int port) throws IOException {
+<span class="fc" id="L86">        server = HttpServer.create(new InetSocketAddress(port), 0);</span>
+<span class="fc" id="L87">        server.createContext(&quot;/api/login&quot;, this::handleLogin);</span>
+<span class="fc" id="L88">        server.createContext(&quot;/api/accounts&quot;, this::handleAccounts);</span>
+<span class="fc" id="L89">        server.createContext(&quot;/api/transactions/deposit&quot;, this::handleDeposit);</span>
+<span class="fc" id="L90">        server.createContext(&quot;/api/transactions/withdraw&quot;, this::handleWithdraw);</span>
+<span class="fc" id="L91">        server.createContext(&quot;/api/transactions/transfer&quot;, this::handleTransfer);</span>
+<span class="fc" id="L92">        server.createContext(&quot;/api/admin/transition&quot;, this::handleAdminTransition);</span>
+<span class="fc" id="L93">        server.createContext(&quot;/api/admin/audit-log&quot;, this::handleAuditLog);</span>
+<span class="fc" id="L94">        server.createContext(&quot;/&quot;, this::handleStatic);</span>
+<span class="fc" id="L95">        server.setExecutor(null);</span>
+<span class="fc" id="L96">        server.start();</span>
+<span class="fc" id="L97">    }</span>
+
+    public void stop() {
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (server != null) {</span>
+<span class="fc" id="L101">            server.stop(0);</span>
+<span class="fc" id="L102">            server = null;</span>
+        }
+<span class="fc" id="L104">    }</span>
+
+    public int getPort() {
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (server == null) {</span>
+<span class="nc" id="L108">            throw new IllegalStateException(&quot;Server has not been started.&quot;);</span>
+        }
+<span class="fc" id="L110">        return server.getAddress().getPort();</span>
+    }
+
+    public AccountService getAccountService() {
+<span class="nc" id="L114">        return accountService;</span>
+    }
+
+    public ClientController getClientController() {
+<span class="nc" id="L118">        return clientController;</span>
+    }
+
+    public List&lt;AuditEntry&gt; getAuditLog() {
+<span class="fc" id="L122">        return Collections.unmodifiableList(auditLog);</span>
+    }
+
+    // =========================================================================
+    // POST /api/login
+    // =========================================================================
+    private void handleLogin(HttpExchange exchange) throws IOException {
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">        if (handleCorsPreflight(exchange)) return;</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (!&quot;POST&quot;.equalsIgnoreCase(exchange.getRequestMethod())) {</span>
+<span class="fc" id="L131">            sendJson(exchange, 405, &quot;{\&quot;error\&quot;:\&quot;Method not allowed\&quot;}&quot;);</span>
+<span class="fc" id="L132">            return;</span>
+        }
+
+<span class="fc" id="L135">        Map&lt;String, String&gt; body = JsonUtils.parseObject(readBody(exchange));</span>
+<span class="fc" id="L136">        String clientId = body.get(&quot;clientId&quot;);</span>
+<span class="fc" id="L137">        String password = body.get(&quot;password&quot;);</span>
+<span class="fc" id="L138">        String role = body.get(&quot;role&quot;);</span>
+
+<span class="fc" id="L140">        String validationError = validateLoginFields(clientId, password, role);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (validationError != null) {</span>
+<span class="fc" id="L142">            String json = &quot;{\&quot;success\&quot;:false,\&quot;redirect\&quot;:null,\&quot;error\&quot;:&quot; + JsonUtils.quote(validationError) + &quot;}&quot;;</span>
+<span class="fc" id="L143">            sendJson(exchange, 400, json);</span>
+<span class="fc" id="L144">            return;</span>
+        }
+
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        String redirect = &quot;Administrator&quot;.equals(role)</span>
+<span class="fc" id="L148">                ? &quot;/admin.html&quot;</span>
+<span class="fc" id="L149">                : &quot;/dashboard.html?account=&quot; + clientId;</span>
+
+<span class="fc" id="L151">        String json = &quot;{\&quot;success\&quot;:true,\&quot;redirect\&quot;:&quot; + JsonUtils.quote(redirect) + &quot;,\&quot;error\&quot;:null}&quot;;</span>
+<span class="fc" id="L152">        sendJson(exchange, 200, json);</span>
+<span class="fc" id="L153">    }</span>
+
+    public static String validateLoginFields(String clientId, String password, String role) {
+<span class="pc bpc" id="L156" title="1 of 4 branches missed.">        if (clientId == null || clientId.trim().isEmpty()) {</span>
+<span class="fc" id="L157">            return &quot;Client ID cannot be blank.&quot;;</span>
+        }
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (!clientId.matches(&quot;^ACC-\\d{4}$&quot;)) {</span>
+<span class="fc" id="L160">            return &quot;Invalid format. Expected format: ACC-XXXX.&quot;;</span>
+        }
+<span class="pc bpc" id="L162" title="1 of 4 branches missed.">        if (password == null || password.length() &lt; 4) {</span>
+<span class="fc" id="L163">            return &quot;Password must be at least 4 characters long.&quot;;</span>
+        }
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (password.length() &gt; 8) {</span>
+<span class="fc" id="L166">            return &quot;Password cannot exceed 8 characters.&quot;;</span>
+        }
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (!password.matches(&quot;^[a-zA-Z0-9]+$&quot;)) {</span>
+<span class="fc" id="L169">            return &quot;Password must contain alphanumeric characters only.&quot;;</span>
+        }
+<span class="pc bpc" id="L171" title="1 of 6 branches missed.">        if (role == null || (!role.equals(&quot;Client&quot;) &amp;&amp; !role.equals(&quot;Administrator&quot;))) {</span>
+<span class="fc" id="L172">            return &quot;Please select a user role.&quot;;</span>
+        }
+<span class="fc" id="L174">        return null;</span>
+    }
+
+    // =========================================================================
+    // GET /api/accounts and GET /api/accounts/{accNo}
+    // =========================================================================
+    private void handleAccounts(HttpExchange exchange) throws IOException {
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">        if (handleCorsPreflight(exchange)) return;</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (!&quot;GET&quot;.equalsIgnoreCase(exchange.getRequestMethod())) {</span>
+<span class="nc" id="L183">            sendJson(exchange, 405, &quot;{\&quot;error\&quot;:\&quot;Method not allowed\&quot;}&quot;);</span>
+<span class="nc" id="L184">            return;</span>
+        }
+
+<span class="fc" id="L187">        String path = exchange.getRequestURI().getPath();</span>
+<span class="pc bpc" id="L188" title="1 of 4 branches missed.">        if (&quot;/api/accounts&quot;.equals(path) || &quot;/api/accounts/&quot;.equals(path)) {</span>
+<span class="fc" id="L189">            StringBuilder sb = new StringBuilder(&quot;[&quot;);</span>
+<span class="fc" id="L190">            List&lt;Account&gt; all = accountService.getAllAccounts();</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">            for (int i = 0; i &lt; all.size(); i++) {</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">                if (i &gt; 0) sb.append(',');</span>
+<span class="fc" id="L193">                sb.append(serializeAccount(all.get(i), false));</span>
+            }
+<span class="fc" id="L195">            sb.append(']');</span>
+<span class="fc" id="L196">            sendJson(exchange, 200, sb.toString());</span>
+<span class="fc" id="L197">            return;</span>
+        }
+
+<span class="fc" id="L200">        String accNo = path.substring(&quot;/api/accounts/&quot;.length());</span>
+<span class="fc" id="L201">        Account account = accountService.findAccount(accNo);</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (account == null) {</span>
+<span class="fc" id="L203">            sendJson(exchange, 404, &quot;{\&quot;error\&quot;:\&quot;Account not found\&quot;}&quot;);</span>
+<span class="fc" id="L204">            return;</span>
+        }
+<span class="fc" id="L206">        sendJson(exchange, 200, serializeAccount(account, true));</span>
+<span class="fc" id="L207">    }</span>
+
+    // =========================================================================
+    // POST /api/transactions/deposit
+    // =========================================================================
+    private void handleDeposit(HttpExchange exchange) throws IOException {
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">        if (handleCorsPreflight(exchange)) return;</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">        if (!&quot;POST&quot;.equalsIgnoreCase(exchange.getRequestMethod())) {</span>
+<span class="nc" id="L215">            sendJson(exchange, 405, &quot;{\&quot;error\&quot;:\&quot;Method not allowed\&quot;}&quot;);</span>
+<span class="nc" id="L216">            return;</span>
+        }
+
+<span class="fc" id="L219">        Map&lt;String, String&gt; body = JsonUtils.parseObject(readBody(exchange));</span>
+<span class="fc" id="L220">        String accNo = body.get(&quot;accountNumber&quot;);</span>
+<span class="fc" id="L221">        Double amount = parseDouble(body.get(&quot;amount&quot;));</span>
+<span class="pc bpc" id="L222" title="2 of 4 branches missed.">        if (accNo == null || amount == null) {</span>
+<span class="nc" id="L223">            sendJson(exchange, 400, &quot;{\&quot;success\&quot;:false,\&quot;message\&quot;:\&quot;Invalid request payload\&quot;,\&quot;balance\&quot;:0.0}&quot;);</span>
+<span class="nc" id="L224">            return;</span>
+        }
+
+<span class="fc" id="L227">        Account account = accountService.findAccount(accNo);</span>
+<span class="pc bpc" id="L228" title="2 of 4 branches missed.">        if (account != null &amp;&amp; AccountLifecycleManager.STATE_UNVERIFIED.equals(account.getStatus())) {</span>
+<span class="nc" id="L229">            sendTransactionResponse(exchange, false,</span>
+<span class="nc" id="L230">                    &quot;Deposit failed: Account is Unverified&quot;, account.getBalance());</span>
+<span class="nc" id="L231">            return;</span>
+        }
+
+<span class="fc" id="L234">        String message = clientController.handleDeposit(accNo, amount);</span>
+<span class="fc" id="L235">        boolean success = &quot;Deposit successful&quot;.equals(message);</span>
+<span class="pc bpc" id="L236" title="1 of 2 branches missed.">        double balance = account != null ? account.getBalance() : 0.0;</span>
+
+<span class="pc bpc" id="L238" title="2 of 4 branches missed.">        if (success &amp;&amp; account != null) {</span>
+<span class="fc" id="L239">            addStatement(accNo, &quot;DEPOSIT&quot;, amount, balance, message);</span>
+        }
+
+<span class="fc" id="L242">        sendTransactionResponse(exchange, success, message, balance);</span>
+<span class="fc" id="L243">    }</span>
+
+    // =========================================================================
+    // POST /api/transactions/withdraw
+    // =========================================================================
+    private void handleWithdraw(HttpExchange exchange) throws IOException {
+<span class="pc bpc" id="L249" title="1 of 2 branches missed.">        if (handleCorsPreflight(exchange)) return;</span>
+<span class="pc bpc" id="L250" title="1 of 2 branches missed.">        if (!&quot;POST&quot;.equalsIgnoreCase(exchange.getRequestMethod())) {</span>
+<span class="nc" id="L251">            sendJson(exchange, 405, &quot;{\&quot;error\&quot;:\&quot;Method not allowed\&quot;}&quot;);</span>
+<span class="nc" id="L252">            return;</span>
+        }
+
+<span class="fc" id="L255">        Map&lt;String, String&gt; body = JsonUtils.parseObject(readBody(exchange));</span>
+<span class="fc" id="L256">        String accNo = body.get(&quot;accountNumber&quot;);</span>
+<span class="fc" id="L257">        Double amount = parseDouble(body.get(&quot;amount&quot;));</span>
+<span class="pc bpc" id="L258" title="2 of 4 branches missed.">        if (accNo == null || amount == null) {</span>
+<span class="nc" id="L259">            sendJson(exchange, 400, &quot;{\&quot;success\&quot;:false,\&quot;message\&quot;:\&quot;Invalid request payload\&quot;,\&quot;balance\&quot;:0.0}&quot;);</span>
+<span class="nc" id="L260">            return;</span>
+        }
+
+<span class="fc" id="L263">        Account account = accountService.findAccount(accNo);</span>
+<span class="pc bpc" id="L264" title="2 of 4 branches missed.">        if (account != null &amp;&amp; AccountLifecycleManager.STATE_UNVERIFIED.equals(account.getStatus())) {</span>
+<span class="nc" id="L265">            sendTransactionResponse(exchange, false,</span>
+<span class="nc" id="L266">                    &quot;Withdrawal failed: Account is Unverified&quot;, account.getBalance());</span>
+<span class="nc" id="L267">            return;</span>
+        }
+<span class="pc bpc" id="L269" title="1 of 2 branches missed.">        double currentBalance = account != null ? account.getBalance() : 0.0;</span>
+<span class="fc" id="L270">        Integer overrideScore = parseInt(body.get(&quot;creditScore&quot;));</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">        int creditScore = overrideScore != null ? overrideScore : getCreditScore(accNo);</span>
+
+        try {
+<span class="fc" id="L274">            String message = clientController.handleWithdrawal(accNo, amount, creditScore);</span>
+<span class="fc" id="L275">            boolean success = &quot;Withdrawal successful&quot;.equals(message);</span>
+<span class="pc bpc" id="L276" title="1 of 2 branches missed.">            double newBalance = account != null ? account.getBalance() : 0.0;</span>
+<span class="pc bpc" id="L277" title="1 of 4 branches missed.">            if (success &amp;&amp; account != null) {</span>
+<span class="fc" id="L278">                addStatement(accNo, &quot;WITHDRAWAL&quot;, amount, newBalance, message);</span>
+            }
+<span class="fc" id="L280">            sendTransactionResponse(exchange, success, message, newBalance);</span>
+<span class="nc" id="L281">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L282">            sendTransactionResponse(exchange, false, ex.getMessage(), currentBalance);</span>
+<span class="fc" id="L283">        }</span>
+<span class="fc" id="L284">    }</span>
+
+    // =========================================================================
+    // POST /api/transactions/transfer
+    // =========================================================================
+    private void handleTransfer(HttpExchange exchange) throws IOException {
+<span class="pc bpc" id="L290" title="1 of 2 branches missed.">        if (handleCorsPreflight(exchange)) return;</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">        if (!&quot;POST&quot;.equalsIgnoreCase(exchange.getRequestMethod())) {</span>
+<span class="nc" id="L292">            sendJson(exchange, 405, &quot;{\&quot;error\&quot;:\&quot;Method not allowed\&quot;}&quot;);</span>
+<span class="nc" id="L293">            return;</span>
+        }
+
+<span class="fc" id="L296">        Map&lt;String, String&gt; body = JsonUtils.parseObject(readBody(exchange));</span>
+<span class="fc" id="L297">        String sourceAccNo = body.get(&quot;sourceAccount&quot;);</span>
+<span class="fc" id="L298">        String targetAccNo = body.get(&quot;targetAccount&quot;);</span>
+<span class="fc" id="L299">        Double amount = parseDouble(body.get(&quot;amount&quot;));</span>
+<span class="pc bpc" id="L300" title="3 of 6 branches missed.">        if (sourceAccNo == null || targetAccNo == null || amount == null) {</span>
+<span class="nc" id="L301">            sendJson(exchange, 400, &quot;{\&quot;success\&quot;:false,\&quot;message\&quot;:\&quot;Invalid request payload\&quot;,\&quot;balance\&quot;:0.0}&quot;);</span>
+<span class="nc" id="L302">            return;</span>
+        }
+
+<span class="fc" id="L305">        Account source = accountService.findAccount(sourceAccNo);</span>
+<span class="pc bpc" id="L306" title="2 of 4 branches missed.">        if (source != null &amp;&amp; AccountLifecycleManager.STATE_UNVERIFIED.equals(source.getStatus())) {</span>
+<span class="nc" id="L307">            sendTransactionResponse(exchange, false,</span>
+<span class="nc" id="L308">                    &quot;Transfer failed: Account is Unverified&quot;, source.getBalance());</span>
+<span class="nc" id="L309">            return;</span>
+        }
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">        double currentBalance = source != null ? source.getBalance() : 0.0;</span>
+<span class="fc" id="L312">        Integer overrideScore = parseInt(body.get(&quot;creditScore&quot;));</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">        int creditScore = overrideScore != null ? overrideScore : getCreditScore(sourceAccNo);</span>
+
+        try {
+<span class="fc" id="L316">            String message = clientController.handleTransfer(sourceAccNo, targetAccNo, amount, creditScore);</span>
+<span class="fc" id="L317">            boolean success = &quot;Transfer successful&quot;.equals(message);</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">            double newSourceBalance = source != null ? source.getBalance() : 0.0;</span>
+<span class="pc bpc" id="L319" title="1 of 4 branches missed.">            if (success &amp;&amp; source != null) {</span>
+<span class="fc" id="L320">                addStatement(sourceAccNo, &quot;TRANSFER_OUT&quot;, amount, newSourceBalance, &quot;Transfer to &quot; + targetAccNo);</span>
+<span class="fc" id="L321">                Account target = accountService.findAccount(targetAccNo);</span>
+<span class="pc bpc" id="L322" title="1 of 2 branches missed.">                if (target != null) {</span>
+<span class="fc" id="L323">                    addStatement(targetAccNo, &quot;TRANSFER_IN&quot;, amount, target.getBalance(), &quot;Transfer from &quot; + sourceAccNo);</span>
+                }
+            }
+<span class="fc" id="L326">            sendTransactionResponse(exchange, success, message, newSourceBalance);</span>
+<span class="fc" id="L327">        } catch (IllegalArgumentException ex) {</span>
+<span class="fc" id="L328">            sendTransactionResponse(exchange, false, ex.getMessage(), currentBalance);</span>
+<span class="fc" id="L329">        }</span>
+<span class="fc" id="L330">    }</span>
+
+    // =========================================================================
+    // POST /api/admin/transition &amp; GET /api/admin/audit-log
+    // =========================================================================
+    private void handleAdminTransition(HttpExchange exchange) throws IOException {
+<span class="pc bpc" id="L336" title="1 of 2 branches missed.">        if (handleCorsPreflight(exchange)) return;</span>
+<span class="pc bpc" id="L337" title="1 of 2 branches missed.">        if (!&quot;POST&quot;.equalsIgnoreCase(exchange.getRequestMethod())) {</span>
+<span class="nc" id="L338">            sendJson(exchange, 405, &quot;{\&quot;error\&quot;:\&quot;Method not allowed\&quot;}&quot;);</span>
+<span class="nc" id="L339">            return;</span>
+        }
+
+<span class="fc" id="L342">        Map&lt;String, String&gt; body = JsonUtils.parseObject(readBody(exchange));</span>
+<span class="fc" id="L343">        String accNo = body.get(&quot;accountNumber&quot;);</span>
+<span class="fc" id="L344">        String trigger = body.get(&quot;trigger&quot;);</span>
+<span class="pc bpc" id="L345" title="2 of 4 branches missed.">        if (accNo == null || trigger == null) {</span>
+<span class="nc" id="L346">            sendJson(exchange, 400, &quot;{\&quot;success\&quot;:false,\&quot;oldStatus\&quot;:null,\&quot;newStatus\&quot;:null,\&quot;message\&quot;:\&quot;Missing accountNumber or trigger\&quot;}&quot;);</span>
+<span class="nc" id="L347">            return;</span>
+        }
+
+<span class="fc" id="L350">        Account account = accountService.findAccount(accNo);</span>
+<span class="pc bpc" id="L351" title="1 of 2 branches missed.">        if (account == null) {</span>
+<span class="nc" id="L352">            sendJson(exchange, 404, &quot;{\&quot;success\&quot;:false,\&quot;oldStatus\&quot;:null,\&quot;newStatus\&quot;:null,\&quot;message\&quot;:\&quot;Account not found\&quot;}&quot;);</span>
+<span class="nc" id="L353">            return;</span>
+        }
+
+<span class="fc" id="L356">        String oldStatus = account.getStatus();</span>
+<span class="fc" id="L357">        String newStatus = applyStateTransition(account, trigger);</span>
+<span class="fc bfc" id="L358" title="All 2 branches covered.">        boolean changed = !oldStatus.equals(newStatus);</span>
+
+<span class="fc bfc" id="L360" title="All 2 branches covered.">        if (changed) {</span>
+<span class="fc" id="L361">            auditLog.add(new AuditEntry(Instant.now(clock).toString(), accNo, trigger, oldStatus, newStatus));</span>
+<span class="fc" id="L362">            String msg = &quot;Status transitioned from &quot; + oldStatus + &quot; to &quot; + newStatus;</span>
+<span class="fc" id="L363">            String json = &quot;{\&quot;success\&quot;:true,\&quot;oldStatus\&quot;:&quot; + JsonUtils.quote(oldStatus)</span>
+<span class="fc" id="L364">                    + &quot;,\&quot;newStatus\&quot;:&quot; + JsonUtils.quote(newStatus)</span>
+<span class="fc" id="L365">                    + &quot;,\&quot;message\&quot;:&quot; + JsonUtils.quote(msg) + &quot;}&quot;;</span>
+<span class="fc" id="L366">            sendJson(exchange, 200, json);</span>
+<span class="fc" id="L367">        } else {</span>
+<span class="fc" id="L368">            String msg = &quot;Transition '&quot; + trigger + &quot;' is not permitted from status &quot; + oldStatus;</span>
+<span class="fc" id="L369">            String json = &quot;{\&quot;success\&quot;:false,\&quot;oldStatus\&quot;:&quot; + JsonUtils.quote(oldStatus)</span>
+<span class="fc" id="L370">                    + &quot;,\&quot;newStatus\&quot;:&quot; + JsonUtils.quote(oldStatus)</span>
+<span class="fc" id="L371">                    + &quot;,\&quot;message\&quot;:&quot; + JsonUtils.quote(msg) + &quot;}&quot;;</span>
+<span class="fc" id="L372">            sendJson(exchange, 400, json);</span>
+        }
+<span class="fc" id="L374">    }</span>
+
+    private String applyStateTransition(Account account, String trigger) {
+<span class="pc bpc" id="L377" title="2 of 3 branches missed.">        String normalized = switch (trigger) {</span>
+<span class="nc" id="L378">            case &quot;Verify&quot; -&gt; AccountLifecycleManager.TRIGGER_ADMIN_VERIFY;</span>
+<span class="nc" id="L379">            case &quot;AdminAction&quot; -&gt; AccountLifecycleManager.TRIGGER_ADMIN_CLOSE;</span>
+<span class="fc" id="L380">            default -&gt; trigger;</span>
+        };
+<span class="fc" id="L382">        lifecycleManager.transition(account, normalized);</span>
+<span class="fc" id="L383">        return account.getStatus();</span>
+    }
+
+    private void handleAuditLog(HttpExchange exchange) throws IOException {
+<span class="pc bpc" id="L387" title="1 of 2 branches missed.">        if (handleCorsPreflight(exchange)) return;</span>
+<span class="pc bpc" id="L388" title="1 of 2 branches missed.">        if (!&quot;GET&quot;.equalsIgnoreCase(exchange.getRequestMethod())) {</span>
+<span class="nc" id="L389">            sendJson(exchange, 405, &quot;{\&quot;error\&quot;:\&quot;Method not allowed\&quot;}&quot;);</span>
+<span class="nc" id="L390">            return;</span>
+        }
+
+<span class="fc" id="L393">        StringBuilder sb = new StringBuilder(&quot;[&quot;);</span>
+<span class="fc bfc" id="L394" title="All 2 branches covered.">        for (int i = 0; i &lt; auditLog.size(); i++) {</span>
+<span class="fc bfc" id="L395" title="All 2 branches covered.">            if (i &gt; 0) sb.append(',');</span>
+<span class="fc" id="L396">            AuditEntry entry = auditLog.get(i);</span>
+<span class="fc" id="L397">            sb.append(&quot;{\&quot;timestamp\&quot;:&quot;).append(JsonUtils.quote(entry.timestamp()))</span>
+<span class="fc" id="L398">              .append(&quot;,\&quot;accountNumber\&quot;:&quot;).append(JsonUtils.quote(entry.accountNumber()))</span>
+<span class="fc" id="L399">              .append(&quot;,\&quot;trigger\&quot;:&quot;).append(JsonUtils.quote(entry.trigger()))</span>
+<span class="fc" id="L400">              .append(&quot;,\&quot;oldStatus\&quot;:&quot;).append(JsonUtils.quote(entry.oldStatus()))</span>
+<span class="fc" id="L401">              .append(&quot;,\&quot;newStatus\&quot;:&quot;).append(JsonUtils.quote(entry.newStatus()))</span>
+<span class="fc" id="L402">              .append('}');</span>
+        }
+<span class="fc" id="L404">        sb.append(']');</span>
+<span class="fc" id="L405">        sendJson(exchange, 200, sb.toString());</span>
+<span class="fc" id="L406">    }</span>
+
+    // =========================================================================
+    // Static Web Asset Serving (src/main/resources/web/)
+    // =========================================================================
+    private void handleStatic(HttpExchange exchange) throws IOException {
+<span class="pc bpc" id="L412" title="1 of 2 branches missed.">        if (handleCorsPreflight(exchange)) return;</span>
+<span class="fc" id="L413">        String rawPath = exchange.getRequestURI().getPath();</span>
+<span class="pc bpc" id="L414" title="1 of 2 branches missed.">        if (&quot;/&quot;.equals(rawPath)) {</span>
+<span class="nc" id="L415">            rawPath = &quot;/login.html&quot;;</span>
+        }
+<span class="pc bpc" id="L417" title="1 of 2 branches missed.">        if (rawPath.contains(&quot;..&quot;)) {</span>
+<span class="nc" id="L418">            sendBytes(exchange, 403, &quot;text/plain; charset=UTF-8&quot;, &quot;Forbidden&quot;.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L419">            return;</span>
+        }
+
+<span class="fc" id="L422">        byte[] content = loadStaticResource(rawPath);</span>
+<span class="fc bfc" id="L423" title="All 2 branches covered.">        if (content == null) {</span>
+<span class="fc" id="L424">            sendBytes(exchange, 404, &quot;text/plain; charset=UTF-8&quot;, &quot;Not Found&quot;.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L425">            return;</span>
+        }
+<span class="fc" id="L427">        sendBytes(exchange, 200, contentTypeFor(rawPath), content);</span>
+<span class="fc" id="L428">    }</span>
+
+    private byte[] loadStaticResource(String requestPath) throws IOException {
+<span class="fc" id="L431">        String resourcePath = &quot;/web&quot; + requestPath;</span>
+<span class="fc" id="L432">        try (InputStream is = BankingServer.class.getResourceAsStream(resourcePath)) {</span>
+<span class="fc bfc" id="L433" title="All 2 branches covered.">            if (is != null) {</span>
+<span class="fc" id="L434">                return is.readAllBytes();</span>
+            }
+<span class="pc bpc" id="L436" title="1 of 2 branches missed.">        }</span>
+<span class="fc" id="L437">        Path fsPath = Path.of(&quot;src&quot;, &quot;main&quot;, &quot;resources&quot;, &quot;web&quot;, requestPath.substring(1));</span>
+<span class="pc bpc" id="L438" title="1 of 2 branches missed.">        if (Files.isRegularFile(fsPath)) {</span>
+<span class="nc" id="L439">            return Files.readAllBytes(fsPath);</span>
+        }
+<span class="fc" id="L441">        return null;</span>
+    }
+
+    private String contentTypeFor(String path) {
+<span class="fc bfc" id="L445" title="All 2 branches covered.">        if (path.endsWith(&quot;.html&quot;)) return &quot;text/html; charset=UTF-8&quot;;</span>
+<span class="fc bfc" id="L446" title="All 2 branches covered.">        if (path.endsWith(&quot;.css&quot;)) return &quot;text/css; charset=UTF-8&quot;;</span>
+<span class="pc bpc" id="L447" title="1 of 2 branches missed.">        if (path.endsWith(&quot;.js&quot;)) return &quot;application/javascript; charset=UTF-8&quot;;</span>
+<span class="nc bnc" id="L448" title="All 2 branches missed.">        if (path.endsWith(&quot;.json&quot;)) return &quot;application/json; charset=UTF-8&quot;;</span>
+<span class="nc bnc" id="L449" title="All 2 branches missed.">        if (path.endsWith(&quot;.svg&quot;)) return &quot;image/svg+xml&quot;;</span>
+<span class="nc bnc" id="L450" title="All 2 branches missed.">        if (path.endsWith(&quot;.png&quot;)) return &quot;image/png&quot;;</span>
+<span class="nc" id="L451">        return &quot;application/octet-stream&quot;;</span>
+    }
+
+    // =========================================================================
+    // Serialization &amp; HTTP Helpers
+    // =========================================================================
+    private String serializeAccount(Account acc, boolean includeStatement) {
+<span class="fc" id="L458">        AccountProfile profile = profiles.getOrDefault(acc.getAccountNumber(), new AccountProfile(&quot;Client&quot;, 700));</span>
+<span class="fc" id="L459">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L460">        sb.append(&quot;{\&quot;accountNumber\&quot;:&quot;).append(JsonUtils.quote(acc.getAccountNumber()))</span>
+<span class="fc" id="L461">          .append(&quot;,\&quot;clientName\&quot;:&quot;).append(JsonUtils.quote(profile.clientName))</span>
+<span class="fc" id="L462">          .append(&quot;,\&quot;balance\&quot;:&quot;).append(formatNumber(acc.getBalance()))</span>
+<span class="fc" id="L463">          .append(&quot;,\&quot;status\&quot;:&quot;).append(JsonUtils.quote(acc.getStatus()))</span>
+<span class="fc" id="L464">          .append(&quot;,\&quot;creditScore\&quot;:&quot;).append(profile.creditScore);</span>
+<span class="fc bfc" id="L465" title="All 2 branches covered.">        if (includeStatement) {</span>
+<span class="fc" id="L466">            sb.append(&quot;,\&quot;statement\&quot;:[&quot;);</span>
+<span class="fc bfc" id="L467" title="All 2 branches covered.">            for (int i = 0; i &lt; profile.statement.size(); i++) {</span>
+<span class="fc bfc" id="L468" title="All 2 branches covered.">                if (i &gt; 0) sb.append(',');</span>
+<span class="fc" id="L469">                StatementEntry e = profile.statement.get(i);</span>
+<span class="fc" id="L470">                sb.append(&quot;{\&quot;timestamp\&quot;:&quot;).append(JsonUtils.quote(e.timestamp()))</span>
+<span class="fc" id="L471">                  .append(&quot;,\&quot;type\&quot;:&quot;).append(JsonUtils.quote(e.type()))</span>
+<span class="fc" id="L472">                  .append(&quot;,\&quot;amount\&quot;:&quot;).append(formatNumber(e.amount()))</span>
+<span class="fc" id="L473">                  .append(&quot;,\&quot;balanceAfter\&quot;:&quot;).append(formatNumber(e.balanceAfter()))</span>
+<span class="fc" id="L474">                  .append(&quot;,\&quot;details\&quot;:&quot;).append(JsonUtils.quote(e.details()))</span>
+<span class="fc" id="L475">                  .append('}');</span>
+            }
+<span class="fc" id="L477">            sb.append(']');</span>
+        }
+<span class="fc" id="L479">        sb.append('}');</span>
+<span class="fc" id="L480">        return sb.toString();</span>
+    }
+
+    private void addStatement(String accNo, String type, double amount, double balanceAfter, String details) {
+<span class="fc" id="L484">        AccountProfile profile = profiles.get(accNo);</span>
+<span class="pc bpc" id="L485" title="1 of 2 branches missed.">        if (profile != null) {</span>
+<span class="fc" id="L486">            profile.statement.add(new StatementEntry(Instant.now(clock).toString(), type, amount, balanceAfter, details));</span>
+        }
+<span class="fc" id="L488">    }</span>
+
+    private int getCreditScore(String accNo) {
+<span class="fc" id="L491">        AccountProfile profile = profiles.get(accNo);</span>
+<span class="pc bpc" id="L492" title="1 of 2 branches missed.">        return profile != null ? profile.creditScore : 700;</span>
+    }
+
+    private void sendTransactionResponse(HttpExchange exchange, boolean success, String message, double balance) throws IOException {
+<span class="fc" id="L496">        String json = &quot;{\&quot;success\&quot;:&quot; + success</span>
+<span class="fc" id="L497">                + &quot;,\&quot;message\&quot;:&quot; + JsonUtils.quote(message)</span>
+<span class="fc" id="L498">                + &quot;,\&quot;balance\&quot;:&quot; + formatNumber(balance) + &quot;}&quot;;</span>
+<span class="fc bfc" id="L499" title="All 2 branches covered.">        sendJson(exchange, success ? 200 : 400, json);</span>
+<span class="fc" id="L500">    }</span>
+
+    private boolean handleCorsPreflight(HttpExchange exchange) throws IOException {
+<span class="fc" id="L503">        exchange.getResponseHeaders().set(&quot;Access-Control-Allow-Origin&quot;, &quot;*&quot;);</span>
+<span class="fc" id="L504">        exchange.getResponseHeaders().set(&quot;Access-Control-Allow-Methods&quot;, &quot;GET, POST, OPTIONS&quot;);</span>
+<span class="fc" id="L505">        exchange.getResponseHeaders().set(&quot;Access-Control-Allow-Headers&quot;, &quot;Content-Type&quot;);</span>
+<span class="pc bpc" id="L506" title="1 of 2 branches missed.">        if (&quot;OPTIONS&quot;.equalsIgnoreCase(exchange.getRequestMethod())) {</span>
+<span class="nc" id="L507">            exchange.sendResponseHeaders(204, -1);</span>
+<span class="nc" id="L508">            exchange.close();</span>
+<span class="nc" id="L509">            return true;</span>
+        }
+<span class="fc" id="L511">        return false;</span>
+    }
+
+    private String readBody(HttpExchange exchange) throws IOException {
+<span class="fc" id="L515">        try (InputStream is = exchange.getRequestBody()) {</span>
+<span class="fc" id="L516">            return new String(is.readAllBytes(), StandardCharsets.UTF_8);</span>
+        }
+    }
+
+    private void sendJson(HttpExchange exchange, int status, String json) throws IOException {
+<span class="fc" id="L521">        sendBytes(exchange, status, &quot;application/json; charset=UTF-8&quot;, json.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L522">    }</span>
+
+    private void sendBytes(HttpExchange exchange, int status, String contentType, byte[] bytes) throws IOException {
+<span class="fc" id="L525">        exchange.getResponseHeaders().set(&quot;Content-Type&quot;, contentType);</span>
+<span class="fc" id="L526">        exchange.sendResponseHeaders(status, bytes.length);</span>
+<span class="fc" id="L527">        try (OutputStream os = exchange.getResponseBody()) {</span>
+<span class="fc" id="L528">            os.write(bytes);</span>
+        }
+<span class="fc" id="L530">    }</span>
+
+    private Double parseDouble(String raw) {
+<span class="pc bpc" id="L533" title="2 of 4 branches missed.">        if (raw == null || raw.isBlank()) return null;</span>
+        try {
+<span class="fc" id="L535">            return Double.parseDouble(raw);</span>
+<span class="nc" id="L536">        } catch (NumberFormatException ex) {</span>
+<span class="nc" id="L537">            return null;</span>
+        }
+    }
+
+    private Integer parseInt(String raw) {
+<span class="pc bpc" id="L542" title="1 of 4 branches missed.">        if (raw == null || raw.isBlank()) return null;</span>
+        try {
+<span class="fc" id="L544">            return Integer.parseInt(raw);</span>
+<span class="nc" id="L545">        } catch (NumberFormatException ex) {</span>
+<span class="nc" id="L546">            return null;</span>
+        }
+    }
+
+    private String formatNumber(double value) {
+<span class="fc" id="L551">        return String.format(Locale.US, &quot;%.2f&quot;, value);</span>
+    }
+
+    public static void main(String[] args) throws IOException {
+<span class="nc bnc" id="L555" title="All 2 branches missed.">        int port = args.length &gt; 0 ? Integer.parseInt(args[0]) : DEFAULT_PORT;</span>
+<span class="nc" id="L556">        BankingServer bankingServer = new BankingServer();</span>
+<span class="nc" id="L557">        bankingServer.start(port);</span>
+<span class="nc" id="L558">        System.out.println(&quot;BankingServer listening on http://localhost:&quot; + bankingServer.getPort());</span>
+<span class="nc" id="L559">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

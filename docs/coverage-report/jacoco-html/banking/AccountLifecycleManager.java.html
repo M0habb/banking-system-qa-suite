@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccountLifecycleManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Banking System QA Suite</a> &gt; <a href="index.source.html" class="el_package">banking</a> &gt; <span class="el_source">AccountLifecycleManager.java</span></div><h1>AccountLifecycleManager.java</h1><pre class="source lang-java linenums">package banking;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Part 3 — Strict State Machine &amp;amp; Lifecycle Manager for {@link Account}.
+ *
+ * &lt;p&gt;Resolves DEF-01, DEF-02, and DEF-06 from {@code docs/defect-log.md} without mutating
+ * the Part 1 starter baseline in {@link Account}, so mutation testing and baseline defect
+ * documentation remain intact while enforcing the complete specification state matrix:
+ *
+ * &lt;ul&gt;
+ *   &lt;li&gt;&lt;b&gt;States:&lt;/b&gt; {@code Unverified}, {@code Verified}, {@code Suspended}, {@code Closed} (terminal)&lt;/li&gt;
+ *   &lt;li&gt;&lt;b&gt;Valid Transitions (7):&lt;/b&gt;
+ *     &lt;ol&gt;
+ *       &lt;li&gt;{@code [Initial]} + {@code Register} (valid onboarding data) &amp;rarr; {@code Unverified}&lt;/li&gt;
+ *       &lt;li&gt;{@code Unverified} + {@code AdminVerify} (KYC verified) &amp;rarr; {@code Verified}&lt;/li&gt;
+ *       &lt;li&gt;{@code Unverified} + {@code AdminReject} (invalid docs/timeout) &amp;rarr; {@code Closed}&lt;/li&gt;
+ *       &lt;li&gt;{@code Verified} + {@code Violation} (suspicious activity/fraud) &amp;rarr; {@code Suspended}&lt;/li&gt;
+ *       &lt;li&gt;{@code Verified} + {@code AdminClose} (client request/compliance) &amp;rarr; {@code Closed}&lt;/li&gt;
+ *       &lt;li&gt;{@code Suspended} + {@code Appeal} (appeal submitted &amp;amp; fee paid) &amp;rarr; {@code Verified}&lt;/li&gt;
+ *       &lt;li&gt;{@code Suspended} + {@code AdminClose} (unresolved violation/ban) &amp;rarr; {@code Closed}&lt;/li&gt;
+ *     &lt;/ol&gt;
+ *   &lt;/li&gt;
+ * &lt;/ul&gt;
+ */
+<span class="fc" id="L30">public class AccountLifecycleManager {</span>
+
+    public static final String STATE_UNVERIFIED = &quot;Unverified&quot;;
+    public static final String STATE_VERIFIED = &quot;Verified&quot;;
+    public static final String STATE_SUSPENDED = &quot;Suspended&quot;;
+    public static final String STATE_CLOSED = &quot;Closed&quot;;
+
+    public static final String TRIGGER_REGISTER = &quot;Register&quot;;
+    public static final String TRIGGER_ADMIN_VERIFY = &quot;AdminVerify&quot;;
+    public static final String TRIGGER_ADMIN_REJECT = &quot;AdminReject&quot;;
+    public static final String TRIGGER_VIOLATION = &quot;Violation&quot;;
+    public static final String TRIGGER_APPEAL = &quot;Appeal&quot;;
+    public static final String TRIGGER_ADMIN_CLOSE = &quot;AdminClose&quot;;
+
+<span class="fc" id="L44">    public static final List&lt;String&gt; ALL_STATES = List.of(</span>
+            STATE_UNVERIFIED, STATE_VERIFIED, STATE_SUSPENDED, STATE_CLOSED
+    );
+
+<span class="fc" id="L48">    public static final List&lt;String&gt; ALL_ADMIN_TRIGGERS = List.of(</span>
+            TRIGGER_ADMIN_VERIFY, TRIGGER_ADMIN_REJECT, TRIGGER_VIOLATION, TRIGGER_APPEAL, TRIGGER_ADMIN_CLOSE
+    );
+
+<span class="fc" id="L52">    private static final Map&lt;String, Set&lt;String&gt;&gt; ALLOWED_TRIGGERS = Map.of(</span>
+<span class="fc" id="L53">            STATE_UNVERIFIED, Set.of(TRIGGER_ADMIN_VERIFY, TRIGGER_ADMIN_REJECT),</span>
+<span class="fc" id="L54">            STATE_VERIFIED, Set.of(TRIGGER_VIOLATION, TRIGGER_ADMIN_CLOSE),</span>
+<span class="fc" id="L55">            STATE_SUSPENDED, Set.of(TRIGGER_APPEAL, TRIGGER_ADMIN_CLOSE),</span>
+<span class="fc" id="L56">            STATE_CLOSED, Collections.emptySet()</span>
+    );
+
+    /**
+     * Transition 1: {@code [Initial] + Register -&gt; Unverified}.
+     *
+     * @param accountNumber       account identifier matching {@code ACC-XXXX}
+     * @param initialBalance      non-negative opening balance
+     * @param validOnboardingData whether KYC onboarding form data is complete and valid
+     * @return newly created {@code Unverified} account
+     * @throws IllegalArgumentException if onboarding data or fields are invalid
+     */
+    public Account register(String accountNumber, double initialBalance, boolean validOnboardingData) {
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (!validOnboardingData) {</span>
+<span class="fc" id="L70">            throw new IllegalArgumentException(&quot;Registration rejected: Invalid or incomplete onboarding data.&quot;);</span>
+        }
+<span class="pc bpc" id="L72" title="1 of 4 branches missed.">        if (accountNumber == null || !accountNumber.matches(&quot;^ACC-\\d{4}$&quot;)) {</span>
+<span class="fc" id="L73">            throw new IllegalArgumentException(&quot;Registration rejected: Account number must match ACC-XXXX.&quot;);</span>
+        }
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (initialBalance &lt; 0) {</span>
+<span class="fc" id="L76">            throw new IllegalArgumentException(&quot;Registration rejected: Initial balance cannot be negative.&quot;);</span>
+        }
+<span class="fc" id="L78">        return new Account(accountNumber, initialBalance, STATE_UNVERIFIED);</span>
+    }
+
+    /**
+     * Evaluates and applies a state transition if permitted by the specification matrix.
+     *
+     * @param account target account
+     * @param trigger lifecycle trigger name
+     * @return {@code true} if the account transitioned to a new state; {@code false} if blocked
+     */
+    public boolean transition(Account account, String trigger) {
+<span class="fc bfc" id="L89" title="All 4 branches covered.">        if (account == null || trigger == null) {</span>
+<span class="fc" id="L90">            return false;</span>
+        }
+<span class="fc" id="L92">        String current = account.getStatus();</span>
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (current == null || STATE_CLOSED.equals(current)) {</span>
+<span class="fc" id="L94">            return false; // Terminal state rejects all transitions</span>
+        }
+
+<span class="fc" id="L97">        String nextState = resolveNextState(current, trigger);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (nextState == null) {</span>
+<span class="fc" id="L99">            return false;</span>
+        }
+<span class="fc" id="L101">        account.setStatus(nextState);</span>
+<span class="fc" id="L102">        return true;</span>
+    }
+
+    /**
+     * Checks whether a given trigger is valid from the supplied state without mutating anything.
+     */
+    public boolean isTransitionAllowed(String currentState, String trigger) {
+<span class="pc bpc" id="L109" title="1 of 4 branches missed.">        if (currentState == null || trigger == null) {</span>
+<span class="fc" id="L110">            return false;</span>
+        }
+<span class="fc" id="L112">        return ALLOWED_TRIGGERS.getOrDefault(currentState, Collections.emptySet()).contains(trigger);</span>
+    }
+
+    /**
+     * Returns the immutable set of allowed triggers for a given state.
+     */
+    public Set&lt;String&gt; getAllowedTriggers(String currentState) {
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (currentState == null) {</span>
+<span class="fc" id="L120">            return Collections.emptySet();</span>
+        }
+<span class="fc" id="L122">        return ALLOWED_TRIGGERS.getOrDefault(currentState, Collections.emptySet());</span>
+    }
+
+    private String resolveNextState(String currentState, String trigger) {
+<span class="pc bpc" id="L126" title="1 of 4 branches missed.">        return switch (currentState) {</span>
+<span class="fc bfc" id="L127" title="All 3 branches covered.">            case STATE_UNVERIFIED -&gt; switch (trigger) {</span>
+<span class="fc" id="L128">                case TRIGGER_ADMIN_VERIFY -&gt; STATE_VERIFIED;</span>
+<span class="fc" id="L129">                case TRIGGER_ADMIN_REJECT -&gt; STATE_CLOSED;</span>
+<span class="fc" id="L130">                default -&gt; null;</span>
+            };
+<span class="fc bfc" id="L132" title="All 3 branches covered.">            case STATE_VERIFIED -&gt; switch (trigger) {</span>
+<span class="fc" id="L133">                case TRIGGER_VIOLATION -&gt; STATE_SUSPENDED;</span>
+<span class="fc" id="L134">                case TRIGGER_ADMIN_CLOSE -&gt; STATE_CLOSED;</span>
+<span class="fc" id="L135">                default -&gt; null;</span>
+            };
+<span class="fc bfc" id="L137" title="All 3 branches covered.">            case STATE_SUSPENDED -&gt; switch (trigger) {</span>
+<span class="fc" id="L138">                case TRIGGER_APPEAL -&gt; STATE_VERIFIED;</span>
+<span class="fc" id="L139">                case TRIGGER_ADMIN_CLOSE -&gt; STATE_CLOSED;</span>
+<span class="fc" id="L140">                default -&gt; null;</span>
+            };
+<span class="nc" id="L142">            default -&gt; null;</span>
+        };
+    }
+
+    // =========================================================================
+    // State-Dependent Feature Access Matrix (16 State x Operation Combinations)
+    // =========================================================================
+
+    /**
+     * Deposit is permitted on {@code Verified} accounts only.
+     * {@code Unverified}, {@code Suspended} (view-only / restricted), and {@code Closed} are blocked.
+     */
+    public boolean canDeposit(Account account) {
+<span class="pc bpc" id="L155" title="1 of 4 branches missed.">        return account != null &amp;&amp; STATE_VERIFIED.equals(account.getStatus());</span>
+    }
+
+    /**
+     * Withdrawal is permitted on {@code Verified} accounts only.
+     */
+    public boolean canWithdraw(Account account) {
+<span class="pc bpc" id="L162" title="1 of 4 branches missed.">        return account != null &amp;&amp; STATE_VERIFIED.equals(account.getStatus());</span>
+    }
+
+    /**
+     * Outgoing transfer is permitted on {@code Verified} accounts only.
+     */
+    public boolean canTransfer(Account account) {
+<span class="pc bpc" id="L169" title="1 of 4 branches missed.">        return account != null &amp;&amp; STATE_VERIFIED.equals(account.getStatus());</span>
+    }
+
+    /**
+     * Viewing statements is permitted in {@code Verified}, {@code Suspended}, and {@code Closed}
+     * states (read-only audit access), but blocked in {@code Unverified} before activation.
+     */
+    public boolean canViewStatement(Account account) {
+<span class="pc bpc" id="L177" title="2 of 4 branches missed.">        if (account == null || account.getStatus() == null) {</span>
+<span class="nc" id="L178">            return false;</span>
+        }
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        return switch (account.getStatus()) {</span>
+<span class="fc" id="L181">            case STATE_VERIFIED, STATE_SUSPENDED, STATE_CLOSED -&gt; true;</span>
+<span class="fc" id="L182">            default -&gt; false;</span>
+        };
+    }
+
+    /**
+     * State-guarded deposit operation enforcing {@link #canDeposit(Account)}.
+     */
+    public boolean deposit(Account account, double amount) {
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        if (!canDeposit(account)) {</span>
+<span class="fc" id="L191">            return false;</span>
+        }
+<span class="fc" id="L193">        return account.deposit(amount);</span>
+    }
+
+    /**
+     * State-guarded withdrawal operation enforcing {@link #canWithdraw(Account)}.
+     */
+    public boolean withdraw(Account account, double amount) {
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        if (!canWithdraw(account)) {</span>
+<span class="fc" id="L201">            return false;</span>
+        }
+<span class="fc" id="L203">        return account.withdraw(amount);</span>
+    }
+
+    /**
+     * State-guarded transfer operation enforcing {@link #canTransfer(Account)} on the source
+     * and rejecting {@code Closed} or {@code Unverified} target accounts.
+     */
+    public boolean transfer(Account source, Account target, double amount, double transferLimit) {
+<span class="fc bfc" id="L211" title="All 4 branches covered.">        if (!canTransfer(source) || target == null) {</span>
+<span class="fc" id="L212">            return false;</span>
+        }
+<span class="fc bfc" id="L214" title="All 4 branches covered.">        if (STATE_CLOSED.equals(target.getStatus()) || STATE_UNVERIFIED.equals(target.getStatus())) {</span>
+<span class="fc" id="L215">            return false;</span>
+        }
+<span class="fc" id="L217">        return source.transfer(target, amount, transferLimit);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

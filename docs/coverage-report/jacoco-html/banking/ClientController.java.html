@@ -1,49 +1,113 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClientController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Banking System QA Suite</a> &gt; <a href="index.source.html" class="el_package">banking</a> &gt; <span class="el_source">ClientController.java</span></div><h1>ClientController.java</h1><pre class="source lang-java linenums">package banking;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
 /**
- * Controller class coordinating user actions (GUI requests) with services.
- * Split from BankingSystemCodePackage.java (Phase 0 Starter Baseline).
+ * Controller class coordinating user actions (GUI / HTTP requests) with services.
+ *
+ * &lt;p&gt;Part 2 enhancements:
+ * &lt;ul&gt;
+ *   &lt;li&gt;Resolves DEF-03: formats transfer limit error message with comma &amp;amp; two decimals ($1,000.00).&lt;/li&gt;
+ *   &lt;li&gt;Resolves DEF-04: enforces cumulative per-account daily transfer limit ($1,000.00/day).&lt;/li&gt;
+ *   &lt;li&gt;Integrates {@link CreditScoreService} for high-value withdrawal and transfer screening.&lt;/li&gt;
+ * &lt;/ul&gt;
  */
 public class ClientController {
-    private AccountService accountService;
-<span class="fc" id="L9">    private double dailyTransferLimit = 1000.0; // Defined limit rule</span>
+    public static final double DEFAULT_DAILY_TRANSFER_LIMIT = 1000.0;
 
-<span class="fc" id="L11">    public ClientController(AccountService accountService) {</span>
-<span class="fc" id="L12">        this.accountService = accountService;</span>
-<span class="fc" id="L13">    }</span>
+    private final AccountService accountService;
+    private final CreditScoreService creditScoreService;
+    private final Clock clock;
+<span class="fc" id="L25">    private final double dailyTransferLimit = DEFAULT_DAILY_TRANSFER_LIMIT;</span>
+<span class="fc" id="L26">    private final Map&lt;String, Double&gt; dailyTransferTotals = new HashMap&lt;&gt;();</span>
+
+    public ClientController(AccountService accountService) {
+<span class="fc" id="L29">        this(accountService, new CreditScoreService(), Clock.systemDefaultZone());</span>
+<span class="fc" id="L30">    }</span>
+
+    public ClientController(AccountService accountService, CreditScoreService creditScoreService) {
+<span class="nc" id="L33">        this(accountService, creditScoreService, Clock.systemDefaultZone());</span>
+<span class="nc" id="L34">    }</span>
+
+<span class="fc" id="L36">    public ClientController(AccountService accountService, CreditScoreService creditScoreService, Clock clock) {</span>
+<span class="fc" id="L37">        this.accountService = accountService;</span>
+<span class="fc" id="L38">        this.creditScoreService = creditScoreService;</span>
+<span class="fc" id="L39">        this.clock = clock;</span>
+<span class="fc" id="L40">    }</span>
 
     public String handleDeposit(String accountNumber, double amount) {
-<span class="fc" id="L16">        boolean success = accountService.processDeposit(accountNumber, amount);</span>
-<span class="fc bfc" id="L17" title="All 2 branches covered.">        if (success) {</span>
-<span class="fc" id="L18">            return &quot;Deposit successful&quot;;</span>
+<span class="fc" id="L43">        boolean success = accountService.processDeposit(accountNumber, amount);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (success) {</span>
+<span class="fc" id="L45">            return &quot;Deposit successful&quot;;</span>
         } else {
-<span class="fc" id="L20">            return &quot;Deposit failed: Invalid amount or account closed&quot;;</span>
+<span class="fc" id="L47">            return &quot;Deposit failed: Invalid amount or account closed&quot;;</span>
         }
     }
 
     public String handleWithdrawal(String accountNumber, double amount) {
-<span class="fc" id="L25">        boolean success = accountService.processWithdrawal(accountNumber, amount);</span>
-<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (success) {</span>
-<span class="fc" id="L27">            return &quot;Withdrawal successful&quot;;</span>
+<span class="fc" id="L52">        boolean success = accountService.processWithdrawal(accountNumber, amount);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (success) {</span>
+<span class="fc" id="L54">            return &quot;Withdrawal successful&quot;;</span>
         } else {
-<span class="fc" id="L29">            return &quot;Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount&quot;;</span>
+<span class="fc" id="L56">            return &quot;Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount&quot;;</span>
         }
     }
 
+    public String handleWithdrawal(String accountNumber, double amount, int creditScore) {
+<span class="fc" id="L61">        CreditScoreService.CreditCheckResult check = creditScoreService.evaluate(amount, creditScore);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (!check.approved()) {</span>
+<span class="fc" id="L63">            return check.message();</span>
+        }
+<span class="fc" id="L65">        return handleWithdrawal(accountNumber, amount);</span>
+    }
+
     public String handleTransfer(String sourceAccNo, String targetAccNo, double amount) {
-<span class="fc" id="L34">        Account source = accountService.findAccount(sourceAccNo);</span>
-<span class="fc" id="L35">        Account target = accountService.findAccount(targetAccNo);</span>
+<span class="fc" id="L69">        Account source = accountService.findAccount(sourceAccNo);</span>
+<span class="fc" id="L70">        Account target = accountService.findAccount(targetAccNo);</span>
 
-<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (source == null || target == null) {</span>
-<span class="fc" id="L38">            return &quot;Transfer failed: Account not found&quot;;</span>
+<span class="fc bfc" id="L72" title="All 4 branches covered.">        if (source == null || target == null) {</span>
+<span class="fc" id="L73">            return &quot;Transfer failed: Account not found&quot;;</span>
         }
 
-<span class="fc" id="L41">        boolean success = source.transfer(target, amount, dailyTransferLimit);</span>
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (success) {</span>
-<span class="fc" id="L43">            return &quot;Transfer successful&quot;;</span>
+<span class="fc" id="L76">        String dayKey = dailyKey(sourceAccNo);</span>
+<span class="fc" id="L77">        double spentToday = dailyTransferTotals.getOrDefault(dayKey, 0.0);</span>
+<span class="fc" id="L78">        double remainingLimit = Math.max(0.0, dailyTransferLimit - spentToday);</span>
+
+<span class="fc" id="L80">        boolean success = source.transfer(target, amount, remainingLimit);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (success) {</span>
+<span class="fc" id="L82">            dailyTransferTotals.put(dayKey, spentToday + amount);</span>
+<span class="fc" id="L83">            return &quot;Transfer successful&quot;;</span>
         } else {
-<span class="fc" id="L45">            return &quot;Transfer failed: Check status, balance, or transfer limit ($&quot; + dailyTransferLimit + &quot;)&quot;;</span>
+<span class="fc" id="L85">            return formatTransferLimitFailure();</span>
         }
+    }
+
+    public String handleTransfer(String sourceAccNo, String targetAccNo, double amount, int creditScore) {
+<span class="fc" id="L90">        CreditScoreService.CreditCheckResult check = creditScoreService.evaluate(amount, creditScore);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (!check.approved()) {</span>
+<span class="fc" id="L92">            return check.message();</span>
+        }
+<span class="fc" id="L94">        return handleTransfer(sourceAccNo, targetAccNo, amount);</span>
+    }
+
+    public double getDailyTransferredAmount(String sourceAccNo) {
+<span class="fc" id="L98">        return dailyTransferTotals.getOrDefault(dailyKey(sourceAccNo), 0.0);</span>
+    }
+
+    private String dailyKey(String accountNumber) {
+<span class="fc" id="L102">        return accountNumber + &quot;:&quot; + LocalDate.now(clock);</span>
+    }
+
+    private String formatTransferLimitFailure() {
+<span class="fc" id="L106">        return String.format(</span>
+                Locale.US,
+                &quot;Transfer failed: Check status, balance, or transfer limit ($%,.2f)&quot;,
+<span class="fc" id="L109">                dailyTransferLimit</span>
+        );
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
