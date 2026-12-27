@@ -19,12 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Embedded HTTP/JSON REST server implementing {@code docs/api-contract.md}.
- *
- * <p>Serves both the {@code /api/*} JSON endpoints and static web assets from
- * {@code src/main/resources/web/} (classpath {@code /web/}) for Part 3 GUI &amp; Selenium tests.
- */
 public class BankingServer {
 
     public static final int DEFAULT_PORT = 8080;
@@ -122,9 +116,6 @@ public class BankingServer {
         return Collections.unmodifiableList(auditLog);
     }
 
-    // =========================================================================
-    // POST /api/login
-    // =========================================================================
     private void handleLogin(HttpExchange exchange) throws IOException {
         if (handleCorsPreflight(exchange)) return;
         if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -174,9 +165,6 @@ public class BankingServer {
         return null;
     }
 
-    // =========================================================================
-    // GET /api/accounts and GET /api/accounts/{accNo}
-    // =========================================================================
     private void handleAccounts(HttpExchange exchange) throws IOException {
         if (handleCorsPreflight(exchange)) return;
         if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -206,9 +194,6 @@ public class BankingServer {
         sendJson(exchange, 200, serializeAccount(account, true));
     }
 
-    // =========================================================================
-    // POST /api/transactions/deposit
-    // =========================================================================
     private void handleDeposit(HttpExchange exchange) throws IOException {
         if (handleCorsPreflight(exchange)) return;
         if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -242,9 +227,6 @@ public class BankingServer {
         sendTransactionResponse(exchange, success, message, balance);
     }
 
-    // =========================================================================
-    // POST /api/transactions/withdraw
-    // =========================================================================
     private void handleWithdraw(HttpExchange exchange) throws IOException {
         if (handleCorsPreflight(exchange)) return;
         if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -283,9 +265,6 @@ public class BankingServer {
         }
     }
 
-    // =========================================================================
-    // POST /api/transactions/transfer
-    // =========================================================================
     private void handleTransfer(HttpExchange exchange) throws IOException {
         if (handleCorsPreflight(exchange)) return;
         if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -329,9 +308,6 @@ public class BankingServer {
         }
     }
 
-    // =========================================================================
-    // POST /api/admin/transition & GET /api/admin/audit-log
-    // =========================================================================
     private void handleAdminTransition(HttpExchange exchange) throws IOException {
         if (handleCorsPreflight(exchange)) return;
         if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -405,9 +381,6 @@ public class BankingServer {
         sendJson(exchange, 200, sb.toString());
     }
 
-    // =========================================================================
-    // Static Web Asset Serving (src/main/resources/web/)
-    // =========================================================================
     private void handleStatic(HttpExchange exchange) throws IOException {
         if (handleCorsPreflight(exchange)) return;
         String rawPath = exchange.getRequestURI().getPath();
@@ -451,9 +424,6 @@ public class BankingServer {
         return "application/octet-stream";
     }
 
-    // =========================================================================
-    // Serialization & HTTP Helpers
-    // =========================================================================
     private String serializeAccount(Account acc, boolean includeStatement) {
         AccountProfile profile = profiles.getOrDefault(acc.getAccountNumber(), new AccountProfile("Client", 700));
         StringBuilder sb = new StringBuilder();

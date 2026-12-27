@@ -10,10 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Strict TDD Test Suite for CreditScoreService (Part 2).
- * Built iteratively via Red -> Green -> Refactor cycles.
- */
 @DisplayName("Part 2 TDD: CreditScoreService")
 class CreditScoreTddTest {
 

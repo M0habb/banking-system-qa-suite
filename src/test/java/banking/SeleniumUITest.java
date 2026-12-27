@@ -27,13 +27,6 @@ import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Section C — Automated UI Testing with Selenium WebDriver (Headless Chrome).
- *
- * Exercises the 3-page Banking Web GUI ({@code login.html}, {@code dashboard.html},
- * {@code admin.html}) end-to-end against a live embedded {@link BankingServer} and
- * captures UI evidence screenshots into {@code docs/screenshots/}.
- */
 @Tag("ui")
 @DisplayName("Section C: Selenium WebDriver Automated UI Suite")
 class SeleniumUITest {
@@ -84,9 +77,6 @@ class SeleniumUITest {
         Files.write(SCREENSHOT_DIR.resolve(fileName), png);
     }
 
-    // =========================================================================
-    // 1. Login Page UI Tests (UI-01..UI-08)
-    // =========================================================================
     @Nested
     @DisplayName("Login Page (login.html) Validation & Routing")
     class LoginPageTests {
@@ -158,9 +148,6 @@ class SeleniumUITest {
         }
     }
 
-    // =========================================================================
-    // 2. Client Dashboard UI Tests (UI-09..UI-14)
-    // =========================================================================
     @Nested
     @DisplayName("Client Dashboard (dashboard.html) State Styling, Disabling & Transactions")
     class DashboardPageTests {
@@ -266,9 +253,6 @@ class SeleniumUITest {
         }
     }
 
-    // =========================================================================
-    // 3. Admin Console UI Tests (UI-15..UI-16)
-    // =========================================================================
     @Nested
     @DisplayName("Admin Console (admin.html) Transitions, Audit Log & Cross-Page Sync")
     class AdminPageTests {
@@ -296,7 +280,6 @@ class SeleniumUITest {
 
             saveScreenshot("06-admin-console-audit-log.png");
 
-            // Navigate to ACC-1001 client dashboard and verify immediate lockout
             driver.get(baseUrl + "/dashboard.html?account=ACC-1001");
             wait.until(ExpectedConditions.textToBe(By.id("statusBadge"), "Suspended"));
             assertFalse(driver.findElement(By.id("withdrawBtn")).isEnabled());
@@ -309,14 +292,12 @@ class SeleniumUITest {
             driver.get(baseUrl + "/admin.html");
             wait.until(ExpectedConditions.textToBe(By.cssSelector("[data-status-badge='ACC-1004']"), "Closed"));
 
-            // Closed account ACC-1004 must have ALL 5 action buttons disabled
             for (String trigger : AccountLifecycleManager.ALL_ADMIN_TRIGGERS) {
                 WebElement btn = driver.findElement(
                         By.cssSelector("button[data-account='ACC-1004'][data-trigger='" + trigger + "']"));
                 assertFalse(btn.isEnabled(), "Closed account must disable " + trigger);
             }
 
-            // Verified account ACC-1001 must disable Verify, Reject, Appeal; enable Suspend, Close
             assertFalse(driver.findElement(By.cssSelector("button[data-account='ACC-1001'][data-trigger='AdminVerify']")).isEnabled());
             assertFalse(driver.findElement(By.cssSelector("button[data-account='ACC-1001'][data-trigger='AdminReject']")).isEnabled());
             assertFalse(driver.findElement(By.cssSelector("button[data-account='ACC-1001'][data-trigger='Appeal']")).isEnabled());

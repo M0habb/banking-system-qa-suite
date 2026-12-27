@@ -8,22 +8,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Section A — Black-Box Testing (Equivalence Partitioning & Boundary Value Analysis).
- *
- * Every test case ID (BB01 - BB52) corresponds directly to docs/test-cases/black-box-ep-bva.md.
- * Starter-code specification discrepancies are explicitly documented and cross-referenced to
- * docs/defect-log.md (DEF-01 through DEF-03).
- */
 @DisplayName("Section A: Black-Box Testing (EP & BVA)")
 class BlackBoxTest {
 
     private static final double DELTA = 1e-6;
     private static final double TRANSFER_LIMIT = 1000.0;
 
-    // =========================================================================
-    // 1. Account.deposit(amount) — BB01..BB08
-    // =========================================================================
     @Nested
     @DisplayName("Account.deposit() — EP & BVA (BB01–BB08)")
     class DepositBlackBoxTests {
@@ -49,7 +39,6 @@ class BlackBoxTest {
         @DisplayName("BB07 [DEF-01]: Deposit on Unverified account (documents starter-code gap)")
         void bb07_depositOnUnverifiedAccount_documentsDefect01() {
             Account account = new Account("ACC-1002", 100.00, "Unverified");
-            // Specification expects false; starter baseline lacks Unverified guard (logged as DEF-01).
             boolean actual = account.deposit(100.00);
             assertTrue(actual, "Starter baseline currently permits Unverified deposit (DEF-01)");
             assertEquals(200.00, account.getBalance(), DELTA);
@@ -59,16 +48,12 @@ class BlackBoxTest {
         @DisplayName("BB08 [DEF-02]: Deposit on Suspended account (documents starter-code gap)")
         void bb08_depositOnSuspendedAccount_documentsDefect02() {
             Account account = new Account("ACC-1003", 100.00, "Suspended");
-            // Specification states Suspended is view-only; starter baseline permits deposit (logged as DEF-02).
             boolean actual = account.deposit(100.00);
             assertTrue(actual, "Starter baseline currently permits Suspended deposit (DEF-02)");
             assertEquals(200.00, account.getBalance(), DELTA);
         }
     }
 
-    // =========================================================================
-    // 2. Account.withdraw(amount) — BB09..BB20
-    // =========================================================================
     @Nested
     @DisplayName("Account.withdraw() — EP & BVA (BB09–BB20)")
     class WithdrawBlackBoxTests {
@@ -99,16 +84,12 @@ class BlackBoxTest {
         @DisplayName("BB20 [DEF-01]: Withdraw on Unverified account (documents starter-code gap)")
         void bb20_withdrawOnUnverifiedAccount_documentsDefect01() {
             Account account = new Account("ACC-1002", 100.00, "Unverified");
-            // Specification expects false; starter baseline lacks Unverified guard (logged as DEF-01).
             boolean actual = account.withdraw(50.00);
             assertTrue(actual, "Starter baseline currently permits Unverified withdrawal (DEF-01)");
             assertEquals(50.00, account.getBalance(), DELTA);
         }
     }
 
-    // =========================================================================
-    // 3. Account.transfer() & ClientController — BB21..BB38
-    // =========================================================================
     @Nested
     @DisplayName("Account.transfer() & ClientController — EP & BVA (BB21–BB38)")
     class TransferAndControllerBlackBoxTests {
@@ -212,7 +193,6 @@ class BlackBoxTest {
             ClientController controller = new ClientController(service);
 
             String actual = controller.handleTransfer("ACC-1001", "ACC-1002", 1000.01);
-            // DEF-03 resolved in Part 2: matches exact contract string ($1,000.00).
             assertEquals("Transfer failed: Check status, balance, or transfer limit ($1,000.00)", actual);
         }
 
@@ -241,17 +221,10 @@ class BlackBoxTest {
         }
     }
 
-    // =========================================================================
-    // 4. Login Field Validation Specification — BB39..BB52
-    // =========================================================================
     @Nested
     @DisplayName("Login Field Validation Rules — EP & BVA (BB39–BB52)")
     class LoginValidationSpecTests {
 
-        /**
-         * Reference specification validator for Login rules (Section 2 of Guidelines).
-         * Verified here at the specification level and end-to-end in Selenium (Part 3).
-         */
         private String validateLogin(String clientId, String password, String role) {
             if (clientId == null || clientId.trim().isEmpty()) {
                 return "Client ID cannot be blank.";

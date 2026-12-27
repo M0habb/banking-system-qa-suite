@@ -19,16 +19,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Mutation Testing — Tasks 2, 3 & 4 Automated Runner & Kill Matrix Verification.
- *
- * Executes the exact Task 1 test suite (MT01–MT10) against:
- *   - Original baseline (AccountMutantBase)
- *   - Required mutants M1 through M6
- *   - Additional mutants M7 (real) and M8 (equivalent)
- *
- * Prints the structured kill matrix and verifies a 100.0% Mutation Score.
- */
 @DisplayName("Mutation Testing — Tasks 2–4: Mutant Kill Matrix & Score Runner")
 class MutationRunnerTest {
 
@@ -44,9 +34,6 @@ class MutationRunnerTest {
         void run(AccountFactory factory);
     }
 
-    /**
-     * Exact mirror of the Task 1 test suite (MT01–MT10) parameterized over an AccountFactory.
-     */
     private static Map<String, SuiteCase> buildTask1Suite() {
         Map<String, SuiteCase> suite = new LinkedHashMap<>();
 

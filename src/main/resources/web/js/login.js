@@ -64,7 +64,6 @@
             }
             window.location.href = data.redirect;
         } catch (err) {
-            // Standalone file fallback when BankingServer is not running
             if (role === "Administrator") {
                 window.location.href = "admin.html";
             } else {

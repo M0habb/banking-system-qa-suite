@@ -1,12 +1,5 @@
 package banking.mutants;
 
-/**
- * Untouched baseline copy of the original Account deposit() and withdraw() methods
- * from BankingSystemCodePackage.java (v0.1-starter).
- *
- * Kept separate from src/main/java/banking/Account.java so that Part 2/Part 3
- * enhancements never invalidate Mutation Testing Tasks 1–4.
- */
 public class AccountMutantBase {
     protected String accountNumber;
     protected double balance;

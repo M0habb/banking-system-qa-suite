@@ -11,12 +11,6 @@ import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Part 2 — Bottom-Up Real-Collaborator Integration Tests.
- *
- * Wires real ClientController -> AccountService -> Account -> CreditScoreService (no mocks)
- * to validate end-to-end state consistency, daily limit rollovers, and credit-score enforcement.
- */
 @DisplayName("Part 2 Integration: Service & Controller End-to-End (Real Collaborators)")
 class BankingServiceIntegrationTest {
 
@@ -89,13 +83,11 @@ class BankingServiceIntegrationTest {
         assertEquals("Transfer successful", controller.handleTransfer("ACC-1001", "ACC-1002", 600.00, 720));
         assertEquals("Transfer successful", controller.handleTransfer("ACC-1001", "ACC-1002", 400.00, 720));
 
-        // $1,000.00 already transferred today; even $0.01 must fail with exact DEF-03 string
         String blocked = controller.handleTransfer("ACC-1001", "ACC-1002", 0.01, 720);
         assertEquals("Transfer failed: Check status, balance, or transfer limit ($1,000.00)", blocked);
         assertEquals(500.00, alice.getBalance(), DELTA);
         assertEquals(1200.00, bob.getBalance(), DELTA);
 
-        // Advance clock to next UTC calendar day -> limit resets
         clock.setInstant(Instant.parse("2026-12-26T00:01:00Z"));
         assertEquals("Transfer successful", controller.handleTransfer("ACC-1001", "ACC-1002", 250.00, 720));
         assertEquals(250.00, alice.getBalance(), DELTA);
@@ -109,7 +101,6 @@ class BankingServiceIntegrationTest {
         assertEquals("Transaction denied: Credit score below 600 threshold for high-value requests.", msg);
         assertEquals(1500.00, alice.getBalance(), DELTA);
 
-        // Exactly $500.00 is NOT high-value -> allowed even with score 599
         assertEquals("Withdrawal successful", controller.handleWithdrawal("ACC-1001", 500.00, 599));
         assertEquals(1000.00, alice.getBalance(), DELTA);
     }
@@ -123,7 +114,6 @@ class BankingServiceIntegrationTest {
         assertEquals(1500.00, alice.getBalance(), DELTA);
         assertEquals(200.00, bob.getBalance(), DELTA);
 
-        // With valid high score (>= 600), full $1,000.00 daily limit is still available
         assertEquals("Transfer successful", controller.handleTransfer("ACC-1001", "ACC-1002", 1000.00, 600));
         assertEquals(500.00, alice.getBalance(), DELTA);
         assertEquals(1200.00, bob.getBalance(), DELTA);

@@ -5,9 +5,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Lightweight zero-dependency JSON parser/serializer for flat REST API payloads.
- */
 final class JsonUtils {
 
     private static final Pattern PAIR_PATTERN = Pattern.compile(

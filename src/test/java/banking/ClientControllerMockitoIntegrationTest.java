@@ -17,12 +17,6 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-/**
- * Part 2 — Top-Down Integration Testing with Mockito.
- *
- * Verifies ClientController orchestration against mocked AccountService and CreditScoreService
- * collaborators (stubbing, interaction verification, short-circuiting, and error propagation).
- */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Part 2 Integration: ClientController with Mockito")
 class ClientControllerMockitoIntegrationTest {

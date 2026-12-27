@@ -19,12 +19,6 @@ import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Part 2 — Full HTTP/JSON End-to-End Integration Tests for {@link BankingServer}.
- *
- * Exercises all 8 REST API endpoints defined in {@code docs/api-contract.md} over localhost
- * using Java 17's {@link HttpClient}.
- */
 @DisplayName("Part 2 E2E Integration: BankingServer REST API")
 class BankingServerIntegrationTest {
 
@@ -36,7 +30,7 @@ class BankingServerIntegrationTest {
     void setUp() throws IOException {
         Clock fixedClock = Clock.fixed(Instant.parse("2026-12-25T12:00:00Z"), ZoneOffset.UTC);
         server = new BankingServer(fixedClock);
-        server.start(0); // Bind to ephemeral port
+        server.start(0);
         baseUrl = "http://localhost:" + server.getPort();
         http = HttpClient.newHttpClient();
     }

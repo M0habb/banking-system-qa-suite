@@ -4,10 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Service layer handling account business rules and validations.
- * Split from BankingSystemCodePackage.java (Phase 0 Starter Baseline).
- */
 public class AccountService {
     private List<Account> accounts = new ArrayList<>();
 

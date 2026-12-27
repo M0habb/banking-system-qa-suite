@@ -27,7 +27,6 @@ body {
     min-height: 100vh;
 }
 
-/* Header */
 .topbar {
     background: #0f172a;
     color: #ffffff;
@@ -68,7 +67,6 @@ body {
     color: #ffffff;
 }
 
-/* Layout */
 .container {
     max-width: 1080px;
     margin: 32px auto;
@@ -108,7 +106,6 @@ body {
     margin-bottom: 20px;
 }
 
-/* Forms */
 .form-group {
     margin-bottom: 16px;
 }
@@ -150,7 +147,6 @@ body {
     font-weight: 500;
 }
 
-/* Buttons */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -231,7 +227,6 @@ body {
     margin-top: 12px;
 }
 
-/* Status Badges */
 .status-badge {
     display: inline-block;
     padding: 4px 12px;
@@ -265,7 +260,6 @@ body {
     border: 1px solid #d1d5db;
 }
 
-/* Alerts & Notifications */
 .error-box {
     margin-top: 12px;
     padding: 10px 14px;
@@ -307,7 +301,6 @@ body {
     color: #991b1b;
 }
 
-/* Summary Grid */
 .summary-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -335,7 +328,6 @@ body {
     margin-top: 4px;
 }
 
-/* Tables */
 table {
     width: 100%;
     border-collapse: collapse;

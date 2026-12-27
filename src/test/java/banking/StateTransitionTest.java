@@ -9,12 +9,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Section D — State-Based Testing (Complete State Transition &amp; Feature Access Matrices).
- *
- * Every Test Case ID (ST01–ST25, FA01–FA16, LS01–LS03) maps directly to
- * {@code docs/test-cases/state-transition-matrix.md}.
- */
 @DisplayName("Section D: State-Based Testing (Lifecycle & Feature Access)")
 class StateTransitionTest {
 
@@ -26,9 +20,6 @@ class StateTransitionTest {
         manager = new AccountLifecycleManager();
     }
 
-    // =========================================================================
-    // 1. Initial Registration Transition (ST01–ST04)
-    // =========================================================================
     @Nested
     @DisplayName("Initial Registration ([Initial] + Register -> Unverified)")
     class RegistrationTests {
@@ -65,9 +56,6 @@ class StateTransitionTest {
         }
     }
 
-    // =========================================================================
-    // 2. Valid State Transitions (ST05–ST10)
-    // =========================================================================
     @Nested
     @DisplayName("Valid State Transitions (ST05–ST10)")
     class ValidTransitionsTests {
@@ -89,9 +77,6 @@ class StateTransitionTest {
         }
     }
 
-    // =========================================================================
-    // 3. Illegal State Transitions & Terminal Closed Guard (ST11–ST25)
-    // =========================================================================
     @Nested
     @DisplayName("Illegal Transitions & Terminal State Enforcement (ST11–ST25)")
     class IllegalTransitionsTests {
@@ -133,9 +118,6 @@ class StateTransitionTest {
         }
     }
 
-    // =========================================================================
-    // 4. State-Dependent Feature Access Matrix — All 16 Combinations (FA01–FA16)
-    // =========================================================================
     @Nested
     @DisplayName("State-Dependent Feature Access Matrix (16 Combinations: FA01–FA16)")
     class FeatureAccessMatrixTests {
@@ -158,7 +140,6 @@ class StateTransitionTest {
             assertEquals(allowTransfer, manager.canTransfer(source), group + " canTransfer mismatch");
             assertEquals(allowStatement, manager.canViewStatement(source), group + " canViewStatement mismatch");
 
-            // Verify actual guarded execution matches access permissions
             assertEquals(allowDeposit, manager.deposit(source, 50.0), group + " deposit() execution mismatch");
             assertEquals(allowWithdraw, manager.withdraw(source, 50.0), group + " withdraw() execution mismatch");
             assertEquals(allowTransfer, manager.transfer(source, target, 50.0, 1000.0), group + " transfer() execution mismatch");
@@ -178,9 +159,6 @@ class StateTransitionTest {
         }
     }
 
-    // =========================================================================
-    // 5. Multi-Step Lifecycle Path Scenarios (LS01–LS03)
-    // =========================================================================
     @Nested
     @DisplayName("Multi-Step Lifecycle Path Scenarios (LS01–LS03)")
     class LifecycleScenarioTests {

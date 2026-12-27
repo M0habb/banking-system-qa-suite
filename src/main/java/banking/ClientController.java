@@ -6,16 +6,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Controller class coordinating user actions (GUI / HTTP requests) with services.
- *
- * <p>Part 2 enhancements:
- * <ul>
- *   <li>Resolves DEF-03: formats transfer limit error message with comma &amp; two decimals ($1,000.00).</li>
- *   <li>Resolves DEF-04: enforces cumulative per-account daily transfer limit ($1,000.00/day).</li>
- *   <li>Integrates {@link CreditScoreService} for high-value withdrawal and transfer screening.</li>
- * </ul>
- */
 public class ClientController {
     public static final double DEFAULT_DAILY_TRANSFER_LIMIT = 1000.0;
 

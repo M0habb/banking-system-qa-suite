@@ -24,7 +24,6 @@
     </properties>
 
     <dependencies>
-        <!-- JUnit 5 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -32,7 +31,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Mockito (for Part 2 Integration Testing) -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
@@ -46,7 +44,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Selenium WebDriver (with built-in Selenium Manager, for Part 3 UI Testing) -->
         <dependency>
             <groupId>org.seleniumhq.selenium</groupId>
             <artifactId>selenium-java</artifactId>
@@ -100,7 +97,6 @@
     </build>
 
     <profiles>
-        <!-- Run fast unit tests only, skipping @Tag("ui") Selenium tests -->
         <profile>
             <id>unit-only</id>
             <build>

@@ -5,20 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Mutation Testing — Task 1: Original JUnit Test Suite (4 Marks).
- *
- * Exercises Account.deposit() and Account.withdraw() across all mandatory Task 1 cases:
- *  - Valid deposit and valid withdrawal
- *  - Zero (0) and negative (-100) deposit
- *  - Withdrawal greater than available balance
- *  - Withdrawal from a Suspended account
- *  - Deposit and withdrawal from a Closed account
- *  - Withdrawal equal to available balance
- *  - Explicit balance verification (assertEquals) after every single operation
- *
- * Maps 1:1 to Table 1 in docs/test-cases/mutation-testing-report.md (MT01–MT10).
- */
 @DisplayName("Mutation Testing — Task 1: Original Account Test Suite")
 class MutationOriginalTest {
 

@@ -1,13 +1,9 @@
 package banking;
 
-/**
- * Represents a Bank Account with balance, status, and transaction capabilities.
- * Split from BankingSystemCodePackage.java (Phase 0 Starter Baseline).
- */
 public class Account {
     private String accountNumber;
     private double balance;
-    private String status; // "Verified", "Suspended", "Closed"
+    private String status;
 
     public Account(String accountNumber, double initialBalance, String initialStatus) {
         this.accountNumber = accountNumber;
@@ -65,7 +61,6 @@ public class Account {
                 if (this.status.equals("Suspended")) this.status = "Verified";
                 break;
             default:
-                // No change for invalid triggers
                 break;
         }
     }
